@@ -9,7 +9,7 @@
 //   CABIN_BUILD=dir ...        # a KW_BUILD with bundle/ and distro/ (default vendor/build)
 //   CABIN_ONLY=net,docker ...  # only these suites
 //
-// Suites: net, storage, security, docker, k3s (2 CPUs, the SMP kernel),
+// Suites: net, storage, security, docker, k3s and talos (2 CPUs, the SMP kernel),
 // systemd (cabin-systemd enable, then a second boot from the same data
 // disk), switch (2 guests on one Switch). They need network access (apt,
 // Docker Hub, GitHub).
@@ -108,6 +108,8 @@ suite("storage", { timeoutS: 1500 });
 suite("security", { timeoutS: 900 });
 suite("docker", { cpus: 2, memoryMiB: 3072, timeoutS: 1800 });
 suite("k3s", { cpus: 2, memoryMiB: 3072, timeoutS: 1800 });
+// Talos asks for 2 GiB for its node, on top of Docker.
+suite("talos", { cpus: 2, memoryMiB: 4000, timeoutS: 2400 });
 
 test("systemd", { skip: skip("systemd"), timeout: 1800_000 }, async (t) => {
 	const dir = mkdtempSync(join(tmpdir(), "cabin-systemd-"));

@@ -12,8 +12,8 @@
 #   `sudo -n -E -u USER`, which picks up the new group.
 # - daemon.json (written when missing): on a kernel with no netfilter and no
 #   bridge, no iptables and no default bridge network (cabin's kernel has
-#   both: Docker's own defaults, full_net below); no cgroup namespaces
-#   (cgroupns host), and the root is an overlay, on which overlay2 cannot
+#   both: Docker's own defaults, full_net below); cgroupns host on a kernel
+#   without cgroup namespaces, and the root is an overlay, on which overlay2 cannot
 #   put its upper layers: with a data disk the data root is
 #   /data/distros/debian/docker (outside the root's overlay, so a
 #   kw-overlay discard leaves the images there), else a tmpfs mounted on
@@ -73,8 +73,10 @@ write_conf() {
 		  "ip6tables": false,
 		  "bridge": "none",
 		EOF
+		# cabin: with cgroup namespaces (cabin's kernel), Docker's default
+		# (private), which Talos and kind need for their nested cgroups.
+		asroot unshare -C true 2>/dev/null || echo '  "default-cgroupns-mode": "host",'
 		cat <<-'EOF'
-		  "default-cgroupns-mode": "host",
 		  "default-runtime": "kw-crun",
 		  "runtimes": { "kw-crun": { "path": "/usr/local/libexec/kw-docker-runtime" } }
 		}

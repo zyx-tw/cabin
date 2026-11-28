@@ -22,7 +22,7 @@ cabin 是 [unkernel](https://github.com/pithings/unkernel)(编成 WebAssembly �
 ## 功能
 
 - **像服务器一样跑 Docker**：bridge 网络、`-p`、容器 DNS、NAT，以及 `--cpus`、`-m` 资源限制。
-- **跑 Kubernetes**：k3s 节点约 40 秒 Ready，Pod 有自己的 IP 与 Service。
+- **跑 Kubernetes**：k3s 节点约 40 秒 Ready，Pod 有自己的 IP 与 Service；Talos 可在 Docker 里跑(`talosctl cluster create docker`)。
 - **用 systemd 开机**：运行 `cabin-systemd enable`，下次开机 PID 1 就是 systemd。
 - **防火墙与路由**：iptables(legacy 与 nft)、nftables、conntrack、IPVS、ipset、IPv6、tc、WireGuard。
 - **真正的保存堆栈**：LVM、RAID、LUKS、XFS、btrfs、squashfs、FAT、exFAT、NFS v4、zram、io_uring。
@@ -76,8 +76,8 @@ guest 在不同 process、分页或主机时：每个 `Switch` 给不同的地�
 
 | | unkernel | cabin |
 |---|---|---|
-| Docker | 只有主机网络，`-p` 无效 | bridge 网络、`-p`、DNS、资源限制 |
-| Kubernetes | 无 | k3s，可用 `Switch` 跨多个节点 |
+| Docker | 只有主机网络，`-p` 无效 | bridge 网络、`-p`、DNS、资源限制、cgroup namespace |
+| Kubernetes | 无 | k3s(可用 `Switch` 跨多个节点)、Docker 里的 Talos |
 | Debian 映像档的 systemd | 无 | `cabin-systemd enable` |
 | netfilter | 无 | iptables、nftables、conntrack、NAT、IPVS |
 | IPv6 | 无 | 有 |
