@@ -1,0 +1,130 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 zyx-tw/cabin contributors
+#
+# Sync: keep cabin on top of upstream unkernel and on top of Linux.
+#
+#   upstream  daily: merge pithings/unkernel main into a sync/<date>-<commit>
+#             branch (cabin's README stays: .gitattributes; upstream's README
+#             is copied to docs/unkernel.md) and start release.yml on it.
+#             release.yml builds and tests it and, when everything passes,
+#             moves main to it and releases. A merge conflict opens (or
+#             comments on) the issue "Upstream sync conflicts".
+#   linux     weekly: apply kernel/patches/linux to the newest stable Linux
+#             release. When they do not apply, open (or comment on) the issue
+#             "Kernel patches do not apply to Linux <version>". Upstream ports
+#             the patches to new kernels; this says how far behind it is.
+#
+# Without a personal token: a pull request opened with GITHUB_TOKEN starts
+# no workflow, so the branch is tested by a workflow_dispatch of release.yml
+# (which GITHUB_TOKEN may start) instead of a pull request.
+
+name: Sync
+
+on:
+  schedule:
+    - cron: "17 3 * * *"   # upstream, daily
+    - cron: "41 4 * * 1"   # linux, Mondays
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Which sync to run
+        type: choice
+        options: [upstream, linux]
+        default: upstream
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: sync-${{ github.event.schedule || inputs.job }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  upstream:
+    name: Merge upstream unkernel
+    if: github.event.schedule == '17 3 * * *' || inputs.job == 'upstream'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Merge upstream main into a sync branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config merge.ours.driver true
+          git remote add upstream https://github.com/pithings/unkernel.git
+          git fetch --no-tags upstream main
+          up=$(git rev-parse upstream/main)
+          if git merge-base --is-ancestor "$up" HEAD; then
+            echo "main has upstream ${up::7} already"
+            exit 0
+          fi
+          branch="sync/$(date -u +%y%m%d)-${up::7}"
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            echo "$branch exists (a run in progress or failed): not starting another"
+            exit 0
+          fi
+          git switch -c "$branch"
+          if ! git merge --no-edit -m "Merge upstream unkernel ${up::7}" "$up"; then
+            files=$(git diff --name-only --diff-filter=U | sed 's/^/- `/; s/$/`/')
+            git merge --abort
+            title="Upstream sync conflicts"
+            body=$(printf 'Merging pithings/unkernel@%s into main conflicts in:\n\n%s\n\nResolve it by hand: `git fetch upstream && git merge upstream/main`, then push to main.\n' "$up" "$files")
+            num=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+            if [ -n "$num" ]; then gh issue comment "$num" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
+            exit 1
+          fi
+          git show "$up:README.md" > docs/unkernel.md
+          git add docs/unkernel.md
+          git diff --cached --quiet || git commit -q -m "docs: refresh docs/unkernel.md from upstream ${up::7}"
+          git push -q origin "$branch"
+          gh workflow run release.yml --ref "$branch"
+          echo "pushed $branch; release.yml builds and tests it, then moves main"
+
+  linux:
+    name: Try the kernel patches on the newest Linux
+    if: github.event.schedule == '41 4 * * 1' || inputs.job == 'linux'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Apply kernel/patches/linux to the newest stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ver=$(curl -sf https://www.kernel.org/releases.json | jq -r .latest_stable.version)
+          echo "newest stable Linux: $ver"
+          git init -q linux && cd linux
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q --depth 1 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git "refs/tags/v$ver"
+          git checkout -q FETCH_HEAD
+          n=0 failed=
+          for p in ../kernel/patches/linux/*.patch; do
+            if git am -q --3way "$p" >/dev/null 2>&1; then
+              n=$((n + 1))
+            else
+              git am --abort >/dev/null 2>&1 || true
+              failed=$(basename "$p")
+              break
+            fi
+          done
+          total=$(ls ../kernel/patches/linux/*.patch | wc -l)
+          echo "$n of $total patches apply to Linux $ver"
+          [ -n "$failed" ] || exit 0
+          title="Kernel patches do not apply to Linux $ver"
+          body=$(printf '%s of %s patches in `kernel/patches/linux` apply to Linux %s; `%s` is the first that does not.\n\nThe build pins `LINUX_BASE` in `kernel/build.sh`; upstream moves it when it ports the patches.\n' "$n" "$total" "$ver" "$failed")
+          num=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          if [ -n "$num" ]; then gh issue comment "$num" --body "$body"; else gh issue create --title "$title" --body "$body"; fi

@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 zyx-tw/cabin contributors
+
+[Unit]
+Description=Console login on hvc0
+After=systemd-user-sessions.service
+
+[Service]
+ExecStart=/usr/bin/kwbox tty login
+StandardInput=tty
+StandardOutput=tty
+TTYPath=/dev/hvc0
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

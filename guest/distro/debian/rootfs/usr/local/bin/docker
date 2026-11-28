@@ -10,8 +10,9 @@
 #   the package starts already uses it. The user is added to the group
 #   docker; until their next login this shim runs the CLI through
 #   `sudo -n -E -u USER`, which picks up the new group.
-# - daemon.json (written when missing): the kernel has no netfilter and no
-#   bridge (no iptables, no default bridge network), no cgroup namespaces
+# - daemon.json (written when missing): on a kernel with no netfilter and no
+#   bridge, no iptables and no default bridge network (cabin's kernel has
+#   both: Docker's own defaults, full_net below); no cgroup namespaces
 #   (cgroupns host), and the root is an overlay, on which overlay2 cannot
 #   put its upper layers: with a data disk the data root is
 #   /data/distros/debian/docker (outside the root's overlay, so a
@@ -21,7 +22,9 @@
 #   device cgroup).
 # - Start: the init script (`service docker start`, which sysv-rc also
 #   runs at boot) when dockerd is not running; then wait for its socket.
-# - Network: containers get the guest's own (--network host) for run,
+# - Network (cabin: only on a kernel without bridge and netfilter; with
+#   them, Docker's bridge network, -p and container DNS work as on any
+#   host): containers get the guest's own (--network host) for run,
 #   create and build unless the arguments name a network: the default
 #   network of a container would be an empty namespace, with no route
 #   out. Ports a container listens on are the guest's (-p is ignored).
@@ -45,6 +48,8 @@ need_root() {
 }
 # (/run/docker.pid is root's only)
 running() { pgrep -x dockerd >/dev/null; }
+# cabin: the kernel has bridge and netfilter (br_netfilter's sysctls).
+full_net() { [ -d /proc/sys/net/bridge ]; }
 
 # --- install --------------------------------------------------------------------
 # The data root on a file system that overlay2 can use: the data disk, else
@@ -63,10 +68,12 @@ write_conf() {
 	{
 		echo '{'
 		[ -z "$root" ] || echo "  \"data-root\": \"$root\","
-		cat <<-'EOF'
+		full_net || cat <<-'EOF'
 		  "iptables": false,
 		  "ip6tables": false,
 		  "bridge": "none",
+		EOF
+		cat <<-'EOF'
 		  "default-cgroupns-mode": "host",
 		  "default-runtime": "kw-crun",
 		  "runtimes": { "kw-crun": { "path": "/usr/local/libexec/kw-docker-runtime" } }
@@ -98,6 +105,8 @@ if ! running; then
 	need_root "starting dockerd"
 	# Without a data root in daemon.json: the tmpfs, again after a reboot.
 	grep -q '"data-root"' $conf || data_root >/dev/null
+	# cabin: delegate the controllers to child cgroups (systemd does this when it is PID 1).
+	! full_net || asroot sh -c 'echo "+cpu +cpuset +memory +pids +io" > /sys/fs/cgroup/cgroup.subtree_control' 2>/dev/null || true
 	say "${sudo:+sudo }service docker start"
 	asroot service docker start >/dev/null || die "service docker start failed"
 fi
@@ -127,7 +136,7 @@ run|create|build|"container run"|"container create"|"image build"|"builder build
 	for a in "${args[@]:i+1}"; do
 		case $a in --network|--network=*|--net|--net=*) net=1; break ;; esac
 	done
-	[ -n "$net" ] || args=("${args[@]:0:i+1}" --network host "${args[@]:i+1}") ;;
+	[ -n "$net" ] || full_net || args=("${args[@]:0:i+1}" --network host "${args[@]:i+1}") ;;
 esac
 
 # The socket is root:docker 0660: a user just added to the group has it

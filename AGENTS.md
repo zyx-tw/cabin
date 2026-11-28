@@ -1,5 +1,29 @@
 # AGENTS.md
 
+## cabin
+
+This repository is cabin, a fork of unkernel (below) that merges upstream
+daily (.github/workflows/sync.yml). Keep the fork thin so the merges stay
+clean:
+
+- Put cabin's own work in its own files: kernel options in
+  `kernel/cabin.config` (SMP-only ones in `kernel/cabin_smp.config`), kernel
+  changes as `kernel/patches/linux/9xxx-*.patch` (numbered after upstream's
+  series), SDK code in `js/cabin/`, guest files under `usr/lib/cabin/` of an
+  image's rootfs, tests in `test/cabin/`.
+- Edit an upstream file only where nothing else works, keep the edit small,
+  and mark it with a `cabin` comment. `git grep -n cabin -- ':!*cabin*'`
+  lists every such edit.
+- A kernel option goes in only with a check in `test/cabin/guest/` that
+  uses it, and after `kernel/build.sh kernel` and `smp` pass `check_config`
+  (Kconfig drops an option with unmet dependencies without a word).
+- A new kernel thread needs a park point (`include/linux/kw_park.h`), or
+  snapshots stop working: kwtest's park check names it.
+- cabin is general purpose: docs, tests and commit messages name no
+  particular user, course or organization.
+
+The rest of this file is upstream's.
+
 unkernel runs Linux 7.3, compiled to a single wasm module (`arch/wasm` with an
 MMU), in Node 24 or a browser with JSPI. User space is unmodified aarch64
 Linux ELF (ARMv8.0-A with FP, AdvSIMD and the crypto, CRC32 and LSE

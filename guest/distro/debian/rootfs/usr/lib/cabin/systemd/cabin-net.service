@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 zyx-tw/cabin contributors
+
+[Unit]
+Description=Guest network (DHCP through the host)
+DefaultDependencies=no
+After=local-fs.target
+Before=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c '/usr/lib/kw/net background; /usr/lib/kw/net wait'
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,32 @@
+From fec8aac830cea3dcafec566ca438444821dc0dd2 Mon Sep 17 00:00:00 2001
+From: cabin <cabin@zyx.tw>
+Date: Sat, 28 Nov 2026 16:47:45 +0000
+Subject: [PATCH 9001/9002] xfs: wasm: a static marker for __this_address
+
+WebAssembly has no label addresses (computed gotos), so clang rejects
+XFS's &&label. Use the address of a per-site static byte instead: unique
+and non-NULL, which is all XFS needs to report where a check failed.
+---
+ fs/xfs/xfs_platform.h | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/fs/xfs/xfs_platform.h b/fs/xfs/xfs_platform.h
+index 745d715b4..1f9569336 100644
+--- a/fs/xfs/xfs_platform.h
++++ b/fs/xfs/xfs_platform.h
+@@ -141,7 +141,12 @@ typedef __u32			xfs_nlink_t;
+  * won't reorder code to refactor the error jumpouts into a single
+  * return, which throws off the reported address.
+  */
++#ifdef CONFIG_WASM
++/* WebAssembly has no label addresses: a unique, non-NULL static marker. */
++#define __this_address	({ static const char __here; (void *)&__here; })
++#else
+ #define __this_address	({ __label__ __here; __here: barrier(); &&__here; })
++#endif
+ 
+ #define howmany(x, y)	(((x)+((y)-1))/(y))
+ 
+-- 
+2.47.3
+

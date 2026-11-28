@@ -1,0 +1,67 @@
+From 3e73dec23fa923e833415be4ece44f9448627f8c Mon Sep 17 00:00:00 2001
+From: cabin <cabin@zyx.tw>
+Date: Sat, 28 Nov 2026 16:47:45 +0000
+Subject: [PATCH 9002/9002] audit: wasm: a park point in kauditd
+
+kauditd had no park point, so with CONFIG_AUDIT a park cycle (a snapshot)
+never completed: /proc/kwpark named kauditd as the blocker. Split its loop
+into kauditd_loop(), park at the top where it holds no lock and no netns
+reference, and end its wait when a park is pending, as kcompactd does.
+---
+ kernel/audit.c | 17 +++++++++++++++--
+ 1 file changed, 15 insertions(+), 2 deletions(-)
+
+diff --git a/kernel/audit.c b/kernel/audit.c
+index 9412af914..258203022 100644
+--- a/kernel/audit.c
++++ b/kernel/audit.c
+@@ -41,6 +41,7 @@
+ #include <linux/slab.h>
+ #include <linux/err.h>
+ #include <linux/kthread.h>
++#include <linux/kw_park.h>
+ #include <linux/kernel.h>
+ #include <linux/syscalls.h>
+ #include <linux/spinlock.h>
+@@ -880,7 +881,16 @@ static void kauditd_send_multicast_skb(struct sk_buff *skb)
+  * kauditd_thread - Worker thread to send audit records to userspace
+  * @dummy: unused
+  */
++static int kauditd_loop(void *dummy);
++
+ static int kauditd_thread(void *dummy)
++{
++	set_freezable();
++	return kauditd_loop(dummy);
++}
++
++/* kauditd's loop; it also resumes here after parking (kw_park.h). */
++static int kauditd_loop(void *dummy)
+ {
+ 	int rc;
+ 	u32 portid = 0;
+@@ -890,8 +900,10 @@ static int kauditd_thread(void *dummy)
+ 
+ #define UNICAST_RETRIES 5
+ 
+-	set_freezable();
+ 	while (!kthread_should_stop()) {
++		/* No locks, no netns reference held here. */
++		kw_park_point(kauditd_loop, dummy);
++
+ 		/* NOTE: see the lock comments in auditd_send_unicast_skb() */
+ 		rcu_read_lock();
+ 		ac = rcu_dereference(auditd_conn);
+@@ -951,7 +963,8 @@ static int kauditd_thread(void *dummy)
+ 		 *       do the multicast send and rotate records from the
+ 		 *       main queue to the retry/hold queues */
+ 		wait_event_freezable(kauditd_wait,
+-				(skb_queue_len_lockless(&audit_queue) ? 1 : 0));
++				(skb_queue_len_lockless(&audit_queue) ? 1 : 0) ||
++				kw_park_pending());
+ 	}
+ 
+ 	return 0;
+-- 
+2.47.3
+
