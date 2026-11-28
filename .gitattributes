@@ -1,0 +1,3 @@
+# cabin: upstream merges keep cabin's README (upstream's goes to docs/unkernel.md, .github/workflows/sync.yml).
+# Needs: git config merge.ours.driver true
+README.md merge=ours

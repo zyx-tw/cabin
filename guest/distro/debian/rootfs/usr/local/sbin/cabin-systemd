@@ -1,0 +1,41 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 zyx-tw/cabin contributors
+
+# cabin-systemd enable|disable|status: systemd as PID 1 of the Debian image.
+# enable installs systemd, udev and dbus (apt), enables cabin's units
+# (/usr/lib/cabin/systemd: network, the SDK's terminal sessions, the
+# console login), masks the gettys that would fight over hvc0, and marks
+# /etc/cabin/systemd: kw-init hands PID 1 to systemd from the next boot on.
+# disable removes the mark (kw-init again from the next boot). Boot with
+# cabin.init=kw on the kernel command line to skip systemd once.
+set -e
+[ "$(id -u)" = 0 ] || exec sudo -n "$0" "$@"
+units=/usr/lib/cabin/systemd
+case ${1-} in
+enable)
+	if [ ! -x /usr/lib/systemd/systemd ] || [ ! -x /usr/bin/dbus-daemon ]; then
+		DEBIAN_FRONTEND=noninteractive apt-get install -y -q systemd udev dbus
+	fi
+	for u in "$units"/*.service; do
+		ln -sf "$u" /etc/systemd/system/
+	done
+	systemctl enable cabin-net cabin-kwtty cabin-console
+	systemctl mask serial-getty@hvc0.service getty@tty1.service systemd-firstboot.service
+	mkdir -p /etc/cabin
+	: > /etc/cabin/systemd
+	echo "cabin-systemd: systemd is PID 1 from the next boot (reboot now)"
+	;;
+disable)
+	rm -f /etc/cabin/systemd
+	echo "cabin-systemd: kw-init is PID 1 from the next boot"
+	;;
+status)
+	if [ "$(cat /proc/1/comm)" = systemd ]; then echo "PID 1: systemd ($(systemctl is-system-running 2>/dev/null || true))"; else echo "PID 1: $(cat /proc/1/comm)"; fi
+	[ -e /etc/cabin/systemd ] && echo "next boot: systemd" || echo "next boot: kw-init"
+	;;
+*)
+	echo "usage: cabin-systemd enable|disable|status" >&2
+	exit 2
+	;;
+esac

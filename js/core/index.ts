@@ -70,3 +70,7 @@ export { DistroDisk, probeDistro } from "./distro.ts";
 export type { DistroIndex, DistroIndexEntry, DistroInfo, DistroSource } from "./distro.ts";
 export { DEVICE_SPEC_VERSION, isDiskSpec, isNetSpec } from "./devices.ts";
 export type { DataDiskSpec, DiskSpec, DiskState, FileDiskSpec, HttpDiskSpec, NetBackendSpec, NetSpec, SkippedDisk } from "./devices.ts";
+// cabin: several guests on one Ethernet segment (js/cabin).
+export { FIRST_GUEST, Switch, SwitchPort } from "../cabin/switch.ts";
+export type { SwitchOptions, Trunk } from "../cabin/switch.ts";
+export { messageTrunk, streamTrunk } from "../cabin/trunk.ts";

@@ -9,5 +9,6 @@ if [ "$(id -u)" != 0 ]; then
 	sudo -n /usr/local/sbin/halt "$@"
 	exit
 fi
+[ "$(cat /proc/1/comm)" != systemd ] || exec /usr/bin/systemctl halt  # cabin: systemd is PID 1
 kill -USR1 1
 sleep 10

@@ -53,6 +53,12 @@ name: Release
 on:
   push:
     tags: ["v*"]
+    # cabin: every push to main (an upstream sync, a cabin change) is released.
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**", ".github/ISSUE_TEMPLATE/**"]
+  # cabin: pull requests run the same build and tests as a smoke run.
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       release:
@@ -87,7 +93,9 @@ jobs:
           RELEASE_INPUT: ${{ inputs.release }}
         run: |
           case "$GITHUB_REF" in
-          refs/heads/main)
+          # cabin: sync/* (sync.yml: upstream merged on main) builds, tests
+          # and releases like main; the release job then moves main to it.
+          refs/heads/main | refs/heads/sync/*)
             base="$(gh api "repos/$GITHUB_REPOSITORY/contents/package.json?ref=$GITHUB_SHA" \
               -H "Accept: application/vnd.github.raw" | jq -r .version)"
             date="$(date -u -d "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq .commit.committer.date)" +%y%m%d)"
@@ -110,6 +118,12 @@ jobs:
             version="${GITHUB_REF_NAME#v}"
             release=true
             ;;
+          refs/pull/*)
+            # cabin: a pull request is a smoke run (no tag, no release).
+            base="$(jq -r .version package.json 2>/dev/null || gh api "repos/$GITHUB_REPOSITORY/contents/package.json?ref=${{ github.event.pull_request.head.sha }}" -H "Accept: application/vnd.github.raw" | jq -r .version)"
+            version="$base-$(date -u +%y%m%d)-${GITHUB_SHA::7}"
+            release=false
+            ;;
           *) echo "::error::releases run only from main or a v* tag on main, not $GITHUB_REF"; exit 1 ;;
           esac
           # semver (npm rejects anything else), as in semver.org's regular expression
@@ -126,7 +140,7 @@ jobs:
     # The repository variable RELEASE_RUNNER names a larger runner (more
     # cores for the wasm-ld and kernel builds), if one is set up.
     runs-on: ${{ vars.RELEASE_RUNNER || 'ubuntu-24.04' }}
-    timeout-minutes: 240
+    timeout-minutes: 350
     env:
       # The base build then writes base.cpio, which the bundle gets, without
       # kwtest, abitest and kwbench. The kwtest steps boot this bundle's
@@ -392,6 +406,11 @@ jobs:
       # the root overlay on a data disk, snapshots.
       - name: Distro tests
         run: pnpm test:distro
+      # cabin: Docker, k3s, systemd, networking, storage, security and the
+      # virtual switch, each in a fresh Debian guest (test/cabin).
+      - name: cabin tests
+        timeout-minutes: 120
+        run: pnpm test:cabin
 
       - name: Build the package
         env:
@@ -485,6 +504,17 @@ jobs:
           name: release
           path: out
 
+      # cabin: a sync/* branch passed: fast-forward main to it (refused if
+      # main moved meanwhile; the next sync merges again), then drop it.
+      - name: Fast-forward main to the sync branch
+        if: startsWith(github.ref, 'refs/heads/sync/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/main" -f sha="$GITHUB_SHA" -F force=false --silent
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$GITHUB_REF_NAME" --silent || true
+          echo "main is now $GITHUB_SHA"
+
       # A pushed tag exists already; a manual release creates it here, on the
       # commit that was built.
       - name: Create the tag
@@ -509,13 +539,16 @@ jobs:
       # Every release goes to the dist-tag latest. npm refuses to publish a
       # semver prerelease (every generated version) without an explicit
       # --tag, hence the flag.
+      # cabin: only once the npm org is set up for trusted publishing
+      # (repository variable NPM_PUBLISH=true).
       - name: Publish to npm
+        if: vars.NPM_PUBLISH == 'true'
         env:
           VERSION: ${{ needs.guard.outputs.version }}
         run: |
           npm --version
-          if [ "$(npm view "unkernel@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then
-            echo "unkernel@$VERSION is on npm already"
+          if [ "$(npm view "@zyx-tw/cabin@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then
+            echo "@zyx-tw/cabin@$VERSION is on npm already"
             exit 0
           fi
           npm publish ./out/unkernel.tgz --access public --provenance --tag latest

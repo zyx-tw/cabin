@@ -329,12 +329,18 @@ check_config() {
 # from the same tree, then lowered (vmlinux32.wasm).
 build_kernel() {
 	local variant="${1:-up}" out="$kout" frags=(kw_defconfig) f stale= kwemu
+	# cabin: kernel/cabin.config (and cabin_smp.config) on top; KW_CABIN=0 builds upstream's options only.
+	[ "${KW_CABIN:-1}" = 0 ] || frags+=(cabin.config)
 	if [ "$variant" = smp ]; then
 		out="$kout_smp"
 		frags+=(kw_smp.config)
+		[ "${KW_CABIN:-1}" = 0 ] || frags+=(cabin_smp.config)
 	fi
 	[ -x "$toolchain/wasm-ld" ] || build_toolchain
 	prepare_kernel_tree
+	for f in "$root"/kernel/cabin*.config; do   # cabin
+		cmp -s "$f" "$ksrc/arch/wasm/configs/${f##*/}" || cp "$f" "$ksrc/arch/wasm/configs/"
+	done
 	kernel_stamps
 	kwemu="$(kwemu_obj "$variant")" || exit 1
 	local make_cmd=(make -C "$ksrc" O="$out" ARCH=wasm

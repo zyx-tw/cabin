@@ -36,6 +36,17 @@ if [ -e $d/register ]; then
 	reg i386 '\x7fELF\x01\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x03\x00' \
 		'\xff\xff\xff\xff\xff\xfe\xfe\x00\xff\xff\xff\xff\xff\xff\xff\xff\xfe\xff\xff\xff'
 fi
+# cabin: systemd as PID 1 once `cabin-systemd enable` ran (cabin.init=kw on
+# the kernel command line boots kw-init anyway). Its units take over from
+# here: cabin-net, cabin-kwtty and cabin-console (/usr/lib/cabin/systemd).
+if [ -e /etc/cabin/systemd ] && [ -x /usr/lib/systemd/systemd ] && ! grep -qw cabin.init=kw /proc/cmdline; then
+	exec /usr/lib/systemd/systemd
+fi
+# cabin: hand the cgroup controllers to child cgroups (systemd does this
+# itself), so that Docker, containerd and k3s find cpu, cpuset, memory, io
+# and pids, whichever starts them (an init script, a package's postinst).
+echo "+cpu +cpuset +memory +io +pids" > /sys/fs/cgroup/cgroup.subtree_control 2>/dev/null ||
+	for c in cpu cpuset memory io pids; do echo "+$c" > /sys/fs/cgroup/cgroup.subtree_control 2>/dev/null; done
 /usr/lib/kw/welcome
 /usr/lib/kw/net background
 
