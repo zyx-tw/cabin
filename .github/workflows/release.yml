@@ -65,6 +65,11 @@ on:
         description: Tag this commit v<version>-<YYMMDD>-<commit> and publish a GitHub release (unchecked = smoke run)
         type: boolean
         default: true
+      suites:
+        # cabin: test/cabin suites, comma separated, or "all"
+        description: cabin test suites (features, switch, net, storage, security, docker, k3s, talos, systemd, or all)
+        type: string
+        default: features,switch
 
 permissions:
   contents: read
@@ -121,6 +126,15 @@ jobs:
           refs/pull/*)
             # cabin: a pull request is a smoke run (no tag, no release).
             base="$(jq -r .version package.json 2>/dev/null || gh api "repos/$GITHUB_REPOSITORY/contents/package.json?ref=${{ github.event.pull_request.head.sha }}" -H "Accept: application/vnd.github.raw" | jq -r .version)"
+            version="$base-$(date -u +%y%m%d)-${GITHUB_SHA::7}"
+            release=false
+            ;;
+          refs/heads/*)
+            # cabin: a manual run on another branch is a smoke run too (pick
+            # the suites with the input "suites").
+            [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] ||
+              { echo "::error::releases run only from main or a v* tag on main, not $GITHUB_REF"; exit 1; }
+            base="$(jq -r .version package.json 2>/dev/null || gh api "repos/$GITHUB_REPOSITORY/contents/package.json?ref=$GITHUB_SHA" -H "Accept: application/vnd.github.raw" | jq -r .version)"
             version="$base-$(date -u +%y%m%d)-${GITHUB_SHA::7}"
             release=false
             ;;
@@ -408,9 +422,17 @@ jobs:
         run: pnpm test:distro
       # cabin: Docker, k3s, systemd, networking, storage, security and the
       # virtual switch, each in a fresh Debian guest (test/cabin).
+      # Pull requests and main: the fast suites (each kernel feature, and the
+      # virtual switch). sync/* (an upstream merge): every suite. A manual
+      # run picks its own (workflow_dispatch input "suites").
       - name: cabin tests
         timeout-minutes: 120
-        run: pnpm test:cabin
+        env:
+          SUITES: ${{ startsWith(github.ref, 'refs/heads/sync/') && 'all' || inputs.suites || 'features,switch' }}
+        run: |
+          [ "$SUITES" = all ] || export CABIN_ONLY="$SUITES"
+          echo "cabin suites: $SUITES"
+          pnpm test:cabin
 
       - name: Build the package
         env:
