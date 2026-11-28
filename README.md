@@ -26,7 +26,7 @@ cabin is a fork of [unkernel](https://github.com/pithings/unkernel) (Linux 7.3 c
 ## Features
 
 - **Run Docker as on a server**: the bridge network, `-p`, container DNS, NAT and `--cpus` / `-m` limits.
-- **Run Kubernetes**: a k3s node is Ready in about 40 s, and Pods get their own IPs and Services.
+- **Run Kubernetes**: a k3s node is Ready in about 40 s, and Pods get their own IPs and Services. Talos runs in Docker (`talosctl cluster create docker`).
 - **Boot systemd**: `cabin-systemd enable`, and systemd is PID 1 from the next boot.
 - **Firewall and route**: iptables (legacy and nft), nftables, conntrack, IPVS, ipset, IPv6, tc and WireGuard.
 - **Use real storage stacks**: LVM, RAID, LUKS, XFS, btrfs, squashfs, FAT, exFAT, NFS v4, zram and io_uring.
@@ -80,8 +80,8 @@ Guests in different processes, tabs or hosts: give each `Switch` its own address
 
 | | unkernel | cabin |
 |---|---|---|
-| Docker | host network only, `-p` ignored | bridge network, `-p`, DNS, limits |
-| Kubernetes | no | k3s, several nodes over `Switch` |
+| Docker | host network only, `-p` ignored | bridge network, `-p`, DNS, limits, cgroup namespaces |
+| Kubernetes | no | k3s (several nodes over `Switch`), Talos in Docker |
 | systemd in the Debian image | no | `cabin-systemd enable` |
 | netfilter | none | iptables, nftables, conntrack, NAT, IPVS |
 | IPv6 | no | yes |
