@@ -128,7 +128,11 @@ git clone https://github.com/zyx-tw/cabin && cd cabin
 kernel/build.sh all && pnpm test:cabin
 ```
 
-CI builds the toolchain, both kernels and the images from source, then runs kwtest, the upstream tests and `pnpm test:cabin`.
+CI builds the toolchain, both kernels and the images from source, then runs kwtest, the upstream tests and the fast cabin suites (`features`, one check per kernel feature, and `switch`). The daily upstream sync runs every suite. To run others on a branch:
+
+```sh
+gh workflow run release.yml --ref my-branch -f release=false -f suites=docker,k3s
+```
 
 ## License
 

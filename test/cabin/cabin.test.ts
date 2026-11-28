@@ -9,7 +9,8 @@
 //   CABIN_BUILD=dir ...        # a KW_BUILD with bundle/ and distro/ (default vendor/build)
 //   CABIN_ONLY=net,docker ...  # only these suites
 //
-// Suites: net, storage, security, docker, k3s and talos (2 CPUs, the SMP kernel),
+// Suites: features (each kernel feature, no downloads; CI's default with
+// switch), net, storage, security, docker, k3s and talos (2 CPUs, the SMP kernel),
 // systemd (cabin-systemd enable, then a second boot from the same data
 // disk), switch (2 guests on one Switch). They need network access (apt,
 // Docker Hub, GitHub).
@@ -102,6 +103,8 @@ function suite(name: string, opts: BootOptions & { timeoutS: number }): void {
 	});
 }
 
+// The fast suite: what CI runs on every pull request (with switch).
+suite("features", { cpus: 2, timeoutS: 300 });
 suite("net", { timeoutS: 900 });
 // One CPU: io_uring can hang on SMP (about 1 run in 10; README, Limits).
 suite("storage", { timeoutS: 1500 });
