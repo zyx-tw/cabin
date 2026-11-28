@@ -12,9 +12,9 @@ en dash (U+2013) or middle dot (U+00B7). Use a comma, a colon, a full stop or pa
 
 ## Bad
 
-`Agents`, an em dash, then `fast and cheap`; `3 頁`, a middle dot, then
+`Agents`, an em dash, then `fast and cheap`; `3 pages`, a middle dot, then
 `10/23`
 
 ## Good
 
-`Agents: fast and cheap` / `3 頁，10/23`
+`Agents: fast and cheap` / `3 pages, 10/23`
