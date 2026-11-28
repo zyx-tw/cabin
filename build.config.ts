@@ -254,7 +254,8 @@ export default defineBuildConfig({
 				const code = await readFile(path.join(dist, entry), "utf8");
 				if (!code.includes(`new URL("./unkernel.wasm", import.meta.url)`))
 					throw new Error(`dist/${entry} does not locate unkernel.wasm next to itself`);
-				if (entry !== "web.mjs" && !code.includes(`new URL("..", import.meta.url)`))
+				// cabin: node.mjs wraps it in String() so bundlers do not take ".." for an asset.
+				if (entry !== "web.mjs" && !code.includes(`new URL("..", import.meta.url)`) && !code.includes(`new URL("..", String(import.meta.url))`))
 					throw new Error(`dist/${entry} does not locate the package root (fetchDistro) from itself`);
 			}
 			const chunks = await readdir(path.join(dist, "_chunks")).catch(() => []);

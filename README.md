@@ -76,6 +76,21 @@ const [a, b] = await Promise.all([createKernel({ distro, net: sw.port() }), crea
 
 Guests in different processes, tabs or hosts: give each `Switch` its own address range (`firstHost`) and join them with `sw.trunk(streamTrunk(socket))` or `sw.trunk(messageTrunk(webSocket))`.
 
+## In a web app (Vite, Next.js)
+
+```js
+import { createKernel } from "@zyx-tw/cabin";
+
+const vm = await createKernel({ distro: "/distros/debian.erofs", cpus: 2, worker: true });
+```
+
+1. Put `debian.erofs` and `distros.json` from a release in your static folder (`public/distros/`): browsers cannot fetch GitHub release files from another origin.
+2. Send `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`, or the guest gets 1 CPU. Vite: `server.headers` and `preview.headers`. Next.js: `headers()` in `next.config`.
+3. In Next.js, create the kernel in a client component (`"use client"`, inside `useEffect`).
+4. For apt and `docker pull`, pass `net: wispBackend("wss://...")`: a [Wisp](https://github.com/MercuryWorkshop/wisp-protocol) proxy you host.
+
+The bundler copies `unkernel.wasm` (21 MiB) next to your assets. On a desktop Chromium a warm boot takes about 1.2 s, and a key echoes in about 56 ms.
+
 ## Compared with unkernel
 
 | | unkernel | cabin |

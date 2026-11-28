@@ -72,6 +72,21 @@ const [a, b] = await Promise.all([createKernel({ distro, net: sw.port() }), crea
 
 guest 在不同 process、分頁或主機時：每個 `Switch` 給不同的位址範圍(`firstHost`)，再用 `sw.trunk(streamTrunk(socket))` 或 `sw.trunk(messageTrunk(webSocket))` 連起來。
 
+## 在網頁 app 裡用(Vite、Next.js)
+
+```js
+import { createKernel } from "@zyx-tw/cabin";
+
+const vm = await createKernel({ distro: "/distros/debian.erofs", cpus: 2, worker: true });
+```
+
+1. 把 release 的 `debian.erofs` 與 `distros.json` 放進靜態目錄(`public/distros/`)：瀏覽器不能跨來源抓 GitHub release 的檔案。
+2. 送出 `Cross-Origin-Opener-Policy: same-origin` 與 `Cross-Origin-Embedder-Policy: require-corp`，否則 guest 只有 1 個 CPU。Vite 設在 `server.headers` 與 `preview.headers`，Next.js 設在 `next.config` 的 `headers()`。
+3. Next.js 裡要在 client component 建立 kernel(`"use client"`，放在 `useEffect` 裡)。
+4. 要用 apt 與 `docker pull`，傳入 `net: wispBackend("wss://...")`：一台你自己架的 [Wisp](https://github.com/MercuryWorkshop/wisp-protocol) 代理。
+
+bundler 會把 `unkernel.wasm`(21 MiB)複製到靜態檔旁邊。桌機 Chromium 上熱開機約 1.2 秒，按鍵回應約 56 ms。
+
 ## 與 unkernel 比較
 
 | | unkernel | cabin |

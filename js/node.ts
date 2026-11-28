@@ -52,7 +52,9 @@ const platform = nodePlatform(bundledKernelUrl);
  * Rejects with a DistroFetchError (`offline` when the network failed and
  * nothing usable was cached). The SDK never downloads anything else.
  */
-export const fetchDistro: (name: string, opts?: FetchDistroOptions) => Promise<string> = distroFetcher(new URL("..", import.meta.url));
+// cabin: String() so bundlers do not take ".." for an asset (Next.js's
+// Turbopack failed with "Can't resolve '..'" on a client component's SSR).
+export const fetchDistro: (name: string, opts?: FetchDistroOptions) => Promise<string> = distroFetcher(new URL("..", String(import.meta.url)));
 
 /**
  * Load, compile and boot a kernel (default: the bundled one, which boots
