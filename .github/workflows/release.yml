@@ -430,6 +430,8 @@ jobs:
           node dist/cli.mjs --timeout 600 --kernel dist/unkernel.wasm --initrd vendor/build/initramfs/base-test.cpio \
             --append "console=hvc0 rdinit=/usr/bin/kwtest" </dev/null | tee kwtest.log
           grep -q 'kwtest: 0 failure(s)' kwtest.log
+          # cabin: the package is @zyx-tw/cabin; upstream's test imports itself as "unkernel"
+          ln -sfn .. node_modules/unkernel
           UNKERNEL_DIST=1 node --test test/api.test.ts
       # The release's assets: the npm tarball (the base bundle and no distro
       # image: the SDK downloads those by the tag), unkernel.wasm, distros.json,
