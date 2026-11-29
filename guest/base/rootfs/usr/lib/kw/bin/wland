@@ -154,7 +154,7 @@ case ${1-} in
 	;;
 esac
 
-[ -c /dev/kwshm ] || die "no /dev/kwshm: this machine has no kwshm device (Wayland apps show in the unkernel web page, which gives it)"
+[ -c /dev/kwshm ] || die "no /dev/kwshm: this machine has no kwshm device (Wayland apps show in the cabin web page, which gives it)"
 uid=$($bb id -u)
 own=/run/user/$uid
 dir=${XDG_RUNTIME_DIR:-$own}
@@ -211,7 +211,7 @@ if [ -z "$ondemand" ]; then
 	i=0
 	until linked; do
 		i=$((i + 1))
-		[ $i -gt 30 ] && die "the relay cannot reach the page on vsock port 1023: Wayland apps show only in the unkernel web page (its log: $log)"
+		[ $i -gt 30 ] && die "the relay cannot reach the page on vsock port 1023: Wayland apps show only in the cabin web page (its log: $log)"
 		$bb sleep 0.1
 	done
 fi
@@ -235,7 +235,7 @@ if [ $rc -ne 0 ]; then
 	l=$($bb grep "wayland client refused" "$log" 2>/dev/null | $bb tail -n +$((${n:-0} + 1)) | $bb tail -n 1)
 	if [ -n "$l" ]; then
 		why=${l##*\(}
-		echo "wland: no compositor: the relay could not reach the page (${why%)}); Wayland apps show as windows only in the unkernel web page" >&2
+		echo "wland: no compositor: the relay could not reach the page (${why%)}); Wayland apps show as windows only in the cabin web page" >&2
 	fi
 fi
 exit $rc

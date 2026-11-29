@@ -36,7 +36,7 @@ const TARBALL_MIRROR = `http://mirror.unkernel.dev/github/zed-industries/zed/rel
 const TARBALL_SHA256 = "5f1de233ac02d8c9eff68e9ab4207274df3ddbd2cf9fa6f8a80ef5487f03e8ee";
 
 const ZED_SH = String.raw`#!/bin/sh
-# Zed in a window on the page, on guest Vulkan. Written by the unkernel
+# Zed in a window on the page, on guest Vulkan. Written by the cabin
 # launcher's Zed app.
 #   ./zed.sh [zed arguments]    (a folder or files to open)
 # The first run installs Zed ${VER} into ~/.local/zed.app, as

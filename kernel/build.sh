@@ -288,8 +288,9 @@ kernel_stamps() {
 		git -C "$ksrc" log -1 --format=%at "$LINUX_BASE"
 		git -C "$ksrc" log --format=%at "$LINUX_BASE..HEAD"
 	} | sort -n | tail -1)"
-	export KBUILD_BUILD_USER="${KBUILD_BUILD_USER:-unkernel}"
-	export KBUILD_BUILD_HOST="${KBUILD_BUILD_HOST:-unkernel}"
+	# cabin: the banner reads (cabin@cabin).
+	export KBUILD_BUILD_USER="${KBUILD_BUILD_USER:-cabin}"
+	export KBUILD_BUILD_HOST="${KBUILD_BUILD_HOST:-cabin}"
 	export KBUILD_BUILD_VERSION="${KBUILD_BUILD_VERSION:-$id}"
 	export KBUILD_BUILD_TIMESTAMP="${KBUILD_BUILD_TIMESTAMP:-$(LC_ALL=C date -u -d "@$when")}"
 	echo "kernel stamps: #$KBUILD_BUILD_VERSION $KBUILD_BUILD_TIMESTAMP ($KBUILD_BUILD_USER@$KBUILD_BUILD_HOST)"

@@ -6,12 +6,12 @@
 // Ctrl-B, since the page takes Ctrl-A (Ctrl-A twice sends one on; not on a Mac).
 import type { TerminalApp } from "../types.ts";
 
-const CONF = `# The unkernel tmux demo's settings (source-file'd into the server).
+const CONF = `# The cabin tmux demo's settings (source-file'd into the server).
 set -g mouse on
 set -g base-index 1
 setw -g pane-base-index 1
 set -g status-style "bg=#0a0a0a,fg=#a1a1a1"
-set -g status-left " #[fg=#52a8ff,bold]unkernel#[default] "
+set -g status-left " #[fg=#52a8ff,bold]cabin#[default] "
 set -g status-left-length 20
 set -g status-right " #(uname -m) · up #(cut -d. -f1 /proc/uptime)s · %H:%M "
 set -g window-status-current-style "bg=#ededed,fg=#000000"
@@ -28,9 +28,9 @@ const LAYOUT = `#!/bin/sh
 set -e
 cd "$(dirname "$0")"
 trap 'tmux kill-session -t demo 2>/dev/null' EXIT
-tmux new-session -d -s demo -n unkernel -c "$PWD"
+tmux new-session -d -s demo -n cabin -c "$PWD"
 tmux source-file "$PWD/tmux.conf"
-shell=$(tmux display-message -p -t demo:unkernel '#{pane_id}')
+shell=$(tmux display-message -p -t demo:cabin '#{pane_id}')
 top=$(tmux split-window -h -P -F '#{pane_id}' -t "$shell" -c "$PWD" htop)
 tmux split-window -v -t "$top" -c "$PWD" "sh ./stats.sh"
 tmux select-pane -t "$shell"
@@ -52,7 +52,7 @@ while :; do
 done
 `;
 
-const README = `tmux in unkernel: a terminal multiplexer, the distro's aarch64 build,
+const README = `tmux in cabin: a terminal multiplexer, the distro's aarch64 build,
 running on Linux in this browser tab.
 
   Ctrl-B %   split left and right        Ctrl-B "   split top and bottom

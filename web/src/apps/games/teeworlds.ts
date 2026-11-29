@@ -18,7 +18,7 @@ import { SDL_WL, SDL_WL_PACKAGES } from "../sdlwl.ts";
 const PLAY = `#!/bin/sh
 # A Teeworlds server on this guest's loopback (no master server: the page's
 # network has no UDP), and the client joined to it; the server stops with it.
-/usr/games/teeworlds-server "sv_register 0" "sv_name unkernel" >server.log 2>&1 &
+/usr/games/teeworlds-server "sv_register 0" "sv_name cabin" >server.log 2>&1 &
 server=$!
 trap 'kill $server 2>/dev/null' EXIT
 sleep 1

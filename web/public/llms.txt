@@ -10,7 +10,7 @@
 
 ## Optional
 
-- [Source code](https://github.com/pithings/unkernel): the kernel, the CPU emulator, the SDK and this page
+- [Source code](https://github.com/zyx-tw/cabin): the kernel, the CPU emulator, the SDK and this page
 
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Copyright (C) 2026 Pooya Parsa <pooya@pi0.io> -->

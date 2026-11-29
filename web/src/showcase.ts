@@ -24,7 +24,8 @@
 // wait: a demo not ready within 30 s (its packages not installed yet, say)
 // is skipped and logged ([showcase] in the Kernel log tab), and so is a
 // step that fails.
-import LOGO_URL from "../../assets/logo.svg";
+// cabin: the zyx icon (public/icon.svg).
+const LOGO_URL = "/icon.svg";
 import { REPO } from "./config.ts";
 import { APPS } from "./apps/index.ts";
 import { isPageApp } from "./apps/types.ts";
@@ -319,7 +320,7 @@ const STEPS: Step[] = [
 	{
 		id: "intro", run: async () => {
 			if (warmOnly) return;
-			await caption("unkernel", "Linux in a browser tab.<br>Here's what it can run.", { card: true, logo: true });
+			await caption("cabin", "Linux in a browser tab.<br>Here's what it can run.", { card: true, logo: true });
 			await wait(3000);
 		},
 	},
@@ -371,7 +372,7 @@ const STEPS: Step[] = [
 	{
 		id: "outro", run: async () => {
 			if (warmOnly) return;
-			await caption("unkernel", `Try every demo yourself.<br>${esc(REPO.replace(/^https:\/\//, ""))}`, { card: true, logo: true });
+			await caption("cabin", `Try every demo yourself.<br>${esc(REPO.replace(/^https:\/\//, ""))}`, { card: true, logo: true });
 			// stays up: the end of the video
 		},
 	},

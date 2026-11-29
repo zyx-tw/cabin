@@ -285,7 +285,7 @@ export default {
 		"psqlrc": PSQLRC,
 		"mandelbrot.sql": MANDELBROT,
 		// Debian: no cluster of the package's own at install (postgresql-common).
-		"/etc/postgresql-common/createcluster.d/kw-demo.conf": "# The unkernel PostgreSQL demo makes its own cluster (start.sh).\ncreate_main_cluster = false\n",
+		"/etc/postgresql-common/createcluster.d/kw-demo.conf": "# The cabin PostgreSQL demo makes its own cluster (start.sh).\ncreate_main_cluster = false\n",
 	},
 	packages: { alpine: ["postgresql18", "su-exec"], debian: ["postgresql"] },
 	commands: [
