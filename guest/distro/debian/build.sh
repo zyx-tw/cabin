@@ -380,8 +380,7 @@ printf '\n%s\n%s\n' '# unkernel: the kw profile files in interactive shells that
 # Without sudo (no bundle or node: no packages) every session stays root's.
 if [ -x "$stage/usr/bin/sudo" ]; then
 	install_user "$stage" /bin/bash sudo audio video input users
-	install_readme "$stage" debian NAME=Debian USERLAND="glibc, GNU coreutils, bash" PKG="apt install" \
-		MIRROR="Debian's" AUTO=KW_AUTO_APT DISTRO=debian REPO=https://github.com/pithings/unkernel
+	# cabin: no README in the user's home.
 fi
 
 # The command map without the commands the image has (/usr/local: the

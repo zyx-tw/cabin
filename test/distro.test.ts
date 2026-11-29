@@ -282,7 +282,6 @@ for (const name of ["alpine", "debian"]) {
 			await poweroff(vm2);
 		});
 
-		const pm = name === "alpine" ? "apk add" : "apt install";
 		const userShell = name === "alpine" ? "/bin/sh" : "/bin/bash";
 
 		test("the image's user: sessions and the console run as user (uid 1000, its groups, in /home/user), sudo -n works without a tty, root on request", async (t) => {
@@ -300,10 +299,10 @@ for (const name of ["alpine", "debian"]) {
 			assert.equal((await vm.exec("id", ["-un"], { ...EXEC, user: 0 })).stdout.trim(), "root");
 			assert.equal((await vm.exec("id", ["-un"], { ...EXEC, user: "user" })).stdout.trim(), "user");
 			await assert.rejects(vm.exec("true", [], { ...EXEC, user: "nosuchuser" }), /no user nosuchuser/);
-			// Readable as the user: the boot's description, the README (owned by the user, naming this distro's package manager).
+			// Readable as the user: the boot's description. cabin: no README in the user's home.
 			assert.match(await sh(vm, "cat /run/kw-base"), /^name=/m);
-			assert.equal(await sh(vm, "stat -c '%U:%G %a' ~/README /home/user"), "user:user 644\nuser:user 700");
-			assert.match(await sh(vm, "cat ~/README"), new RegExp(`\\n  ${pm} htop\\n.*\\n.*runs through sudo`));
+			assert.equal(await sh(vm, "stat -c '%U:%G %a' /home/user"), "user:user 700");
+			assert.equal(await sh(vm, "ls -a ~ | grep -c README || true"), "0");
 			assert.equal(await sh(vm, "ls -a /root 2>/dev/null | grep -c README || true"), "0");
 			vm.write("\necho \"con-$(id -un)-$(pwd)-$((6*7))\"\n");
 			for (let i = 0; i < 600 && !/con-\w+-\S+-42/.test(out); i++) await new Promise((r) => setTimeout(r, 100));
