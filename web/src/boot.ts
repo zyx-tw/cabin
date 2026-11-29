@@ -64,35 +64,7 @@ const RESUMED_TOAST_MS = 5000;
 // The terminal's colours and font are CSS custom properties (style.css, #term).
 const SGR = { ok: "\x1b[32m", warn: "\x1b[33m", fail: "\x1b[31m", busy: "\x1b[36m", dim: "\x1b[2m", gray: "\x1b[90m", bold: "\x1b[1m", off: "\x1b[0m" };
 
-/**
- * cabin: the zyx icon (in place of unkernel's Pip) as 10x8 pixels in
- * truecolor half blocks (wterm draws U+2580-259F as solid blocks): four
- * lines, 10 cells each. H is the mark, h its anti-aliased edge.
- */
-const LOGO = ((art: string[]) => {
-	const rgb: Record<string, string> = { H: "244;244;240", h: "120;120;116" };
-	const lines: string[] = [];
-	for (let y = 0; y < art.length; y += 2) {
-		const top = art[y]!, bottom = art[y + 1]!;
-		let s = "";
-		for (let x = 0; x < top.length; x++) {
-			const t = rgb[top[x]!], b = rgb[bottom[x]!];
-			s += !t && !b ? `${SGR.off} ` : t && b ? (t === b ? `\x1b[0;38;2;${t}m█` : `\x1b[0;38;2;${t};48;2;${b}m▀`) :
-				t ? `\x1b[0;38;2;${t}m▀` : `\x1b[0;38;2;${b}m▄`;
-		}
-		lines.push(s + SGR.off);
-	}
-	return Object.assign(lines, { width: art[0]!.length });
-})([
-	"......Hh..",
-	".....HHH..",
-	"...hHHHh..",
-	"hHHHHHHHHh",
-	"hHHHHHHHHh",
-	"..hHHHh...",
-	"..HHH.....",
-	"..hH......",
-]);
+// cabin: no logo beside the boot summary.
 const STEP: Record<string, string> = { kernel: "Download the kernel", compile: "Compile the kernel", memory: "Allocate kernel memory", boot: "Boot the kernel" };
 
 /**
@@ -506,15 +478,7 @@ export function start(): void {
 	const link = (url: string, text: string) => `\x1b]8;;${url}\x1b\\${text}\x1b]8;;\x1b\\`;
 	const notes = () => [`${SGR.dim}Source${SGR.off}  ${link(REPO, REPO.replace(/^https:\/\//, ""))}`,
 		`${SGR.dim}Apps${SGR.off}    ${cfg.coarse ? "tap the grid in the Dock" : `press ${SGR.bold}${APPLE ? "⌘ K" : `${CHORD}-O`}${SGR.off}`}`];
-	// The logo (LOGO), left of the summary and the notes; left out where
-	// the lines would wrap.
-	const LOGO_W = LOGO.width + 2; // with the gap before the text
-	const visible = (s: string) => s.replace(/\x1b\]8;;[^\x1b]*\x1b\\/g, "").replace(/\x1b\[[0-9;]*m/g, "").length;
-	const intro = () => {
-		const lines = [summary().replace(/\r\n$/, ""), ...notes()];
-		if (term.cols < LOGO_W + Math.max(...lines.map(visible)) + 1) return lines.join("\r\n") + "\r\n";
-		return ["", ...lines].map((s, i) => `${LOGO[i]}  ${s}`).join("\r\n") + "\r\n";
-	};
+	const intro = () => [summary().replace(/\r\n$/, ""), ...notes()].join("\r\n") + "\r\n";
 	// The command line is shown only when it is not the default one.
 	const cmdlineNote = () => (cfg.cmdlineGiven ? `: ${SGR.dim}${cfg.cmdline}${SGR.off}` : "");
 	let replayTimer: ReturnType<typeof setTimeout> | undefined;
