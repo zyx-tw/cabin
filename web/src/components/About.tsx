@@ -40,7 +40,7 @@ export function AboutInfo() {
 	const distro = useStore((s) => s.distro);
 	return (
 		<div id="about" className="leading-relaxed select-text">
-			<p className="text-muted"><b className="font-semibold text-fg">cabin</b>: full Linux, Docker and k3s in WebAssembly, running unmodified aarch64 user space in your browser tab.</p>
+			<p><b className="font-semibold text-fg">cabin</b></p>
 			<dl className="mt-4 grid grid-cols-[8ch_1fr] gap-x-4 gap-y-1 tabular-nums">
 				<Row k="source"><A href={REPO}>github.com/zyx-tw/cabin</A></Row>
 				<Row k="kernel">Linux {B.linux || "?"}{B.kernel && <span className="text-faint">, {B.kernel === "local" ? "local build" : <A href={`${REPO}/releases/tag/${B.kernel}`}>{B.kernel}</A>}</span>}</Row>
