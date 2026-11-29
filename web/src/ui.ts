@@ -188,7 +188,7 @@ export function createUi(cfg: Config) {
 		const cur = document.title;
 		const base = markPrefix && cur.startsWith(markPrefix) ? cur.slice(markPrefix.length) : cur;
 		markPrefix = prefix;
-		document.title = prefix + (base || "unkernel");
+		document.title = prefix + (base || "cabin"); // cabin: the page's name
 	};
 	$.subscribe(showMark);
 	showMark();

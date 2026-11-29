@@ -8,8 +8,13 @@
 # when all went well.
 
 PATH=/run/kw-lower/bin
+# cabin: the zyx logo in ASCII (/usr/lib/kw/logo) above the welcome line, on a
+# terminal only, and the name cabin in the welcome line.
+if [ -t 1 ] && [ -s /usr/lib/kw/logo ]; then
+	printf '%s\n\n' "$(cat /usr/lib/kw/logo)"
+fi
 if [ -f /etc/os-release ]; then
-	echo "Welcome to $(. /etc/os-release; echo "${PRETTY_NAME:-$NAME}") on unkernel ($(uname -m))"
+	echo "Welcome to $(. /etc/os-release; echo "${PRETTY_NAME:-$NAME}") on cabin ($(uname -m))"
 fi
 if [ -s /run/kw-overlay.msg ]; then
 	y= reset=
