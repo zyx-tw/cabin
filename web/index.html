@@ -11,20 +11,17 @@
 <meta name="mobile-web-app-capable" content="yes">
 <!-- Not black-translucent: iOS 26+ then gives the page a viewport short of the screen by the status bar and leaves a black band at the bottom (WebKit bug 301108). The page is black, so the status bar matches. -->
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="unkernel">
+<meta name="apple-mobile-web-app-title" content="cabin">
 <meta name="color-scheme" content="dark">
-<title>unkernel</title>
+<title>cabin</title>
 <meta name="description" content="A real Linux kernel, compiled to WebAssembly. It boots to a shell in less than a second.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="unkernel">
-<meta property="og:title" content="unkernel: real Linux, in your browser">
+<meta property="og:site_name" content="cabin">
+<meta property="og:title" content="cabin: full Linux, Docker and k3s in your browser">
 <meta property="og:description" content="A real Linux kernel, compiled to WebAssembly. It boots to a shell in less than a second.">
-<meta property="og:url" content="https://unkernel.dev/">
-<meta property="og:image" content="https://unkernel.dev/og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="unkernel: real Linux in your browser. ARM64, Debian or Alpine, up to 16 CPUs, and your tools.">
-<meta name="twitter:card" content="summary_large_image">
+<!-- cabin: no site of its own yet, so the repo, and no preview image. -->
+<meta property="og:url" content="https://github.com/zyx-tw/cabin">
+<meta name="twitter:card" content="summary">
 <!-- For agents: this site's llms.txt (public/llms.txt), which points to the docs. -->
 <link rel="alternate" type="text/markdown" href="/llms.txt" title="llms.txt">
 <link rel="stylesheet" href="/src/style.css">
@@ -162,8 +159,8 @@
 	}, 8000);
 })();
 </script>
-<link rel="icon" type="image/svg+xml" href="../assets/logo.svg">
-<!-- The home screen icon (iOS takes no SVG here): assets/logo.svg full bleed, inside its border, at 6x. -->
+<!-- cabin: the zyx icon (public/icon.svg, apple-touch-icon.png and the manifest's icons). -->
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <!-- Installable as an app (public/manifest.webmanifest). -->
 <link rel="manifest" href="/manifest.webmanifest">

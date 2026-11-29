@@ -64,37 +64,7 @@ const RESUMED_TOAST_MS = 5000;
 // The terminal's colours and font are CSS custom properties (style.css, #term).
 const SGR = { ok: "\x1b[32m", warn: "\x1b[33m", fail: "\x1b[31m", busy: "\x1b[36m", dim: "\x1b[2m", gray: "\x1b[90m", bold: "\x1b[1m", off: "\x1b[0m" };
 
-/**
- * Pip from the logo (assets/logo.svg) as 10x8 pixels in truecolor half
- * blocks (wterm draws U+2580-259F as solid blocks): four lines, 10 cells each.
- */
-const PIP = ((art: string[]) => {
-	const rgb: Record<string, string> = {
-		O: "106;84;24", Y: "255;212;90", S: "232;168;60", H: "255;244;192",
-		E: "42;26;16", B: "255;154;138", G: "111;220;111", g: "79;176;79",
-	};
-	const lines: string[] = [];
-	for (let y = 0; y < art.length; y += 2) {
-		const top = art[y]!, bottom = art[y + 1]!;
-		let s = "";
-		for (let x = 0; x < top.length; x++) {
-			const t = rgb[top[x]!], b = rgb[bottom[x]!];
-			s += !t && !b ? `${SGR.off} ` : t && b ? (t === b ? `\x1b[0;38;2;${t}m█` : `\x1b[0;38;2;${t};48;2;${b}m▀`) :
-				t ? `\x1b[0;38;2;${t}m▀` : `\x1b[0;38;2;${b}m▄`;
-		}
-		lines.push(s + SGR.off);
-	}
-	return Object.assign(lines, { width: art[0]!.length });
-})([
-	"...g.GG...",
-	"....g.....",
-	"..OOOOOO..",
-	".OHYYYYYO.",
-	".OYEYYEYO.",
-	".OBYYYYBO.",
-	".OYYYYSSO.",
-	"..OOOOOO..",
-]);
+// cabin: no logo beside the boot summary.
 const STEP: Record<string, string> = { kernel: "Download the kernel", compile: "Compile the kernel", memory: "Allocate kernel memory", boot: "Boot the kernel" };
 
 /**
@@ -483,7 +453,7 @@ export function start(): void {
 		live = `[${SGR.busy}${t}${SGR.off}]${a}${b && `${SGR.gray}${b}${SGR.off}`}`;
 		if (!quietResume) write(`\r\x1b[K${live}`);
 	}
-	hostLine(`${SGR.bold}unkernel${SGR.off} ${SGR.dim}· Linux on WebAssembly${SGR.off}\r\n`);
+	hostLine(`${SGR.bold}cabin${SGR.off} ${SGR.dim}· Linux on WebAssembly${SGR.off}\r\n`);
 	ok("Checked browser features", ui.stageTime("preflight"));
 
 	// --- console output ------------------------------------------------------------
@@ -508,15 +478,7 @@ export function start(): void {
 	const link = (url: string, text: string) => `\x1b]8;;${url}\x1b\\${text}\x1b]8;;\x1b\\`;
 	const notes = () => [`${SGR.dim}Source${SGR.off}  ${link(REPO, REPO.replace(/^https:\/\//, ""))}`,
 		`${SGR.dim}Apps${SGR.off}    ${cfg.coarse ? "tap the grid in the Dock" : `press ${SGR.bold}${APPLE ? "⌘ K" : `${CHORD}-O`}${SGR.off}`}`];
-	// Pip, glimmer's seed and the logo (assets/logo.svg), left of the summary
-	// and the notes; left out where the lines would wrap.
-	const PIP_W = PIP.width + 2; // with the gap before the text
-	const visible = (s: string) => s.replace(/\x1b\]8;;[^\x1b]*\x1b\\/g, "").replace(/\x1b\[[0-9;]*m/g, "").length;
-	const intro = () => {
-		const lines = [summary().replace(/\r\n$/, ""), ...notes()];
-		if (term.cols < PIP_W + Math.max(...lines.map(visible)) + 1) return lines.join("\r\n") + "\r\n";
-		return ["", ...lines].map((s, i) => `${PIP[i]}  ${s}`).join("\r\n") + "\r\n";
-	};
+	const intro = () => [summary().replace(/\r\n$/, ""), ...notes()].join("\r\n") + "\r\n";
 	// The command line is shown only when it is not the default one.
 	const cmdlineNote = () => (cfg.cmdlineGiven ? `: ${SGR.dim}${cfg.cmdline}${SGR.off}` : "");
 	let replayTimer: ReturnType<typeof setTimeout> | undefined;
@@ -578,7 +540,7 @@ export function start(): void {
 	function watchUser(t: string) {
 		if (safeSeen && baseSeen) return;
 		userTail = (userTail + t).slice(-2048);
-		const rs = baseSeen ? null : /unkernel base shell \([^)\r\n]*\): ([^\r\n]*)\r?\n/.exec(userTail);
+		const rs = baseSeen ? null : /cabin base shell \([^)\r\n]*\): ([^\r\n]*)\r?\n/.exec(userTail);
 		if (rs) {
 			baseSeen = true;
 			const reason = plain(rs[1]!);

@@ -188,7 +188,7 @@ export function createUi(cfg: Config) {
 		const cur = document.title;
 		const base = markPrefix && cur.startsWith(markPrefix) ? cur.slice(markPrefix.length) : cur;
 		markPrefix = prefix;
-		document.title = prefix + (base || "unkernel");
+		document.title = prefix + (base || "cabin"); // cabin: the page's name
 	};
 	$.subscribe(showMark);
 	showMark();
@@ -543,7 +543,7 @@ export function createUi(cfg: Config) {
 	function diagText(): string {
 		const s = $.get();
 		const L: string[] = [];
-		L.push(`unkernel diagnostics, ${new Date().toISOString()}`);
+		L.push(`cabin diagnostics, ${new Date().toISOString()}`);
 		L.push(`url: ${location.href}`);
 		L.push(`state: ${s.state} (${s.label}) after ${fmtT(now())}`);
 		L.push(`config: mem=${cfg.memMiB} MiB (${cfg.memWhy})${KW.memActualMiB ? ` allocated=${KW.memActualMiB} MiB` : ""} kernel=${cfg.cpus > 1 ? cfg.kernelSmpUrl : cfg.kernelUrl} distro=${cfg.guest}${s.distro ? ` image=${s.distro.image || "?"} (${s.distro.url})` : ""} cmdline="${cfg.cmdline}"${cfg.worker ? " worker=1" : ""}${cfg.smpParam > 1 || cfg.cpus > 1 || cfg.smpWhy ? ` cpus=${cfg.cpus}${cfg.smpWhy ? ` (asked ${cfg.smpParam}: ${cfg.smpWhy})` : cfg.resumeCpus ? " (the suspended session's)" : ""}` : ""}`);

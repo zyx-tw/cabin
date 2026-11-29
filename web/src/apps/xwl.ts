@@ -59,7 +59,7 @@ export const XWL_SH = `#!/bin/sh
 set -e
 size=1024x700
 [ "\${1-}" = -g ] && { size=$2; shift 2; }
-[ -n "\${WAYLAND_DISPLAY:-}" ] || { echo "no Wayland session: X shows as windows in the unkernel page (wland)"; exit 1; }
+[ -n "\${WAYLAND_DISPLAY:-}" ] || { echo "no Wayland session: X shows as windows in the cabin page (wland)"; exit 1; }
 sat=$HOME/${SAT_DIR}
 [ ! -x ${SAT_IMAGE} ] || sat=${SAT_IMAGE.slice(0, SAT_IMAGE.lastIndexOf("/"))}
 if [ -z "\${XWL_ROOTFUL:-}" ] && [ ! -x "$sat/xwayland-satellite" ]; then

@@ -17,7 +17,7 @@
 // archive VFS: Enter on it browses it like a directory.
 import type { TerminalApp } from "../types.ts";
 
-const README = `Midnight Commander in unkernel: the distro's aarch64 build of mc,
+const README = `Midnight Commander in cabin: the distro's aarch64 build of mc,
 running on Linux, compiled to WebAssembly, in this browser tab.
 
 The left panel is this directory, the right one is /proc: the kernel's
@@ -59,7 +59,7 @@ int main(void)
 }
 `;
 
-const UNKERNEL = `unkernel, layer by layer
+const UNKERNEL = `cabin, layer by layer
 
   your browser      runs one WebAssembly module
   the kernel        Linux, built for arch/wasm with an MMU
@@ -112,7 +112,7 @@ export default {
 		"README": README,
 		"colors.sh": { content: COLORS, mode: 0o755 },
 		"samples/hello.c": HELLO,
-		"samples/unkernel.txt": UNKERNEL,
+		"samples/cabin.txt": UNKERNEL,
 		"samples/planets.csv": PLANETS,
 	},
 	packages: { alpine: ["mc"], debian: ["mc"] },

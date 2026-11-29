@@ -13,7 +13,7 @@
 // the page has a sound card; it does not need one.
 import type { TerminalApp } from "../types.ts";
 
-const README = `Doom in unkernel: DSDA-Doom with Freedoom (Phase 1), in a window on this page,
+const README = `Doom in cabin: DSDA-Doom with Freedoom (Phase 1), in a window on this page,
 drawn with OpenGL on the GPU when guest GL is on (Options).
 
   arrows  move            Ctrl   fire           Space  open doors

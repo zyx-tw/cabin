@@ -56,7 +56,7 @@ const MODEL_SIZE = 1185376;
 
 const LLAMA_SH = String.raw`#!/bin/bash
 # llama.cpp with its Vulkan backend on guest Vulkan (kwvk: this page's
-# WebGPU). Written by the unkernel launcher's llama.cpp app.
+# WebGPU). Written by the cabin launcher's llama.cpp app.
 #   ./llama.sh                       stories260K (F32, 1.1 MiB): stories without end
 #   TURNS=1 ./llama.sh               the same model continues what you type, a turn at a time
 #   MODEL=stories15M ./llama.sh      F32, 94 MiB: better stories, slow on software WebGPU

@@ -108,7 +108,7 @@ export const OLLAMA_MODEL_TOOLS = false;
 
 const OLLAMA_SH = String.raw`#!/bin/bash
 # Ollama with llama.cpp's Vulkan backend on guest Vulkan (kwvk: this page's
-# WebGPU). Written by the unkernel launcher's Ollama app.
+# WebGPU). Written by the cabin launcher's Ollama app.
 #   ./ollama.sh                     asks which model (on a terminal); Enter: Qwen3 0.6B (Q4_K_M, 498 MiB): a small thinking chat model with tools
 #   MODEL=qwen3-1.7b ./ollama.sh    Qwen3 1.7B (Q4_K_M, 1296 MiB): better answers and tool calls (fx's default); guest memory 3 GiB or more
 #   MODEL=qwen ./ollama.sh          Qwen2.5 0.5B Instruct (Q4_K_M, 379 MiB): no thinking, tool calls

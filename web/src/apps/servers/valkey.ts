@@ -30,7 +30,7 @@
 // queue rotating), which shows what persists.
 import type { TerminalApp } from "../types.ts";
 
-const CONF = `# The unkernel Valkey demo's server settings. start.sh adds dir, pidfile,
+const CONF = `# The cabin Valkey demo's server settings. start.sh adds dir, pidfile,
 # logfile and the persistence settings, which depend on whether the data
 # disk keeps this directory.
 # Loopback only: the guest has no IPv6, so no ::1 (the built-in default is

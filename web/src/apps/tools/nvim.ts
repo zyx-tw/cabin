@@ -13,7 +13,7 @@
 // template, so Lua's backslashes stay as written (no backticks or ${ in it).
 import type { TerminalApp } from "../types.ts";
 
-const INIT = String.raw`-- The unkernel Neovim demo's config: no plugins, one file.
+const INIT = String.raw`-- The cabin Neovim demo's config: no plugins, one file.
 local o, api = vim.opt, vim.api
 local ns = api.nvim_create_namespace("uk")
 vim.g.mapleader = " "
@@ -316,7 +316,7 @@ vim.keymap.set("n", "<S-Tab>", "<Cmd>bprevious<CR>")
 vim.keymap.set("n", "<Esc>", "<Cmd>nohlsearch<CR>")
 `;
 
-const README = `# Neovim on unkernel
+const README = `# Neovim on cabin
 
 Neovim, the distro's aarch64 build, on Linux compiled to
 WebAssembly, in this browser tab. The setup is one file with no plugins:

@@ -272,7 +272,7 @@ export function installScript(d: TerminalApp): string | null {
 				`{ $SUDO dpkg --configure -a </dev/null && $SUDO apt-get install -f -y -q -o DPkg::Lock::Timeout=600 </dev/null && ${get}; }`);
 	}
 	return `#!/bin/sh
-# What the ${d.title} app needs on ${KW.config.guest}, written by the unkernel launcher:
+# What the ${d.title} app needs on ${KW.config.guest}, written by the cabin launcher:
 # its installer runs this, and so does run.sh (once all is installed it does nothing).
 set -e
 # Root for the steps written $SUDO: sudo, unless this runs as root already.
@@ -284,7 +284,7 @@ ${install}`;
 /** run.sh for this boot's distro: install.sh when there is one, then the commands, each printed (dim, after a $) before it runs. */
 export function runScript(d: TerminalApp): string {
 	return `#!/bin/sh
-# The ${d.title} demo, written by the unkernel launcher for ${KW.config.guest}. Edit it and run it again.
+# The ${d.title} demo, written by the cabin launcher for ${KW.config.guest}. Edit it and run it again.
 set -e
 # Root for the steps written $SUDO: sudo, unless this runs as root already.
 ${SUDO_SH}

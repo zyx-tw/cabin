@@ -8,9 +8,7 @@
 # when all went well.
 
 PATH=/run/kw-lower/bin
-if [ -f /etc/os-release ]; then
-	echo "Welcome to $(. /etc/os-release; echo "${PRETTY_NAME:-$NAME}") on unkernel ($(uname -m))"
-fi
+# cabin: no welcome line, only the base's messages and notices below.
 if [ -s /run/kw-overlay.msg ]; then
 	y= reset=
 	[ -t 1 ] && y='\033[33m' reset='\033[0m'

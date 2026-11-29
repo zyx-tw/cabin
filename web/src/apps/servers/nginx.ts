@@ -16,7 +16,7 @@
 // access log follows in the window; Ctrl-C stops that, not nginx.
 import type { TerminalApp } from "../types.ts";
 
-const SITE = `# The unkernel nginx demo: replaces the distro's default site, which also
+const SITE = `# The cabin nginx demo: replaces the distro's default site, which also
 # listens on [::]:80 (the guest has no IPv6, so nginx would not start).
 server {
 	listen 80 default_server;
@@ -48,7 +48,7 @@ const PAGE = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>nginx in unkernel</title>
+<title>nginx in cabin</title>
 <style>
 	:root { color-scheme: dark; }
 	body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #000; color: #ededed; font: 15px/1.6 system-ui, sans-serif; }

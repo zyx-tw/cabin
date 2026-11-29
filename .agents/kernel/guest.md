@@ -145,8 +145,8 @@ with one floor: an image from before kwbox does not boot on a base with it
   root. Its home has the README (`guest/common/README`, rendered per distro
   by `install_readme`: `@KEY@` values and `@if DISTRO` blocks; root's
   home and the base shell have none).
-- `/usr/lib/kw/welcome`: `Welcome to PRETTY_NAME on unkernel (aarch64)`,
-  then `/run/kw-overlay.msg` in yellow on a terminal.
+- `/usr/lib/kw/welcome`: no welcome line in cabin;
+  `/run/kw-overlay.msg` in yellow on a terminal.
 - `/usr/lib/kw/net`: lo, and eth0 by DHCP with busybox udhcpc (lease
   script `/usr/lib/kw/udhcpc`, which writes `/etc/resolv.conf` only when
   it changes) on every distro. `net background` (the base shell, Debian's

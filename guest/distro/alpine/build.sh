@@ -114,8 +114,7 @@ fi
 # --- the user ----------------------------------------------------------------------
 if [ -x "$stage/usr/bin/doas" ] && [ -x "$stage/usr/bin/sudo" ]; then
 	install_user "$stage" /bin/sh wheel audio video input users
-	install_readme "$stage" alpine NAME="Alpine Linux" USERLAND="musl, busybox" PKG="apk add" \
-		MIRROR="Alpine's" AUTO=KW_AUTO_APK DISTRO=alpine REPO=https://github.com/pithings/unkernel
+	# cabin: no README in the user's home.
 fi
 
 distro_images alpine "$stage" "$ALPINE_TARBALL" "alpine-$ALPINE_VERSION" "${user_owner[@]}"

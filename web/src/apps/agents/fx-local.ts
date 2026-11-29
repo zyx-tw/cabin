@@ -67,7 +67,7 @@ const inOllama = (p: string) => (p.startsWith("/") || p.startsWith("~/") ? p : `
 const FX_LOCAL_SH = String.raw`#!/bin/bash
 # fx, the coding agent, on a model this page's GPU runs: the Ollama app's
 # server (SERVE=1 ollama.sh) on guest Vulkan (kwvk: this browser's WebGPU),
-# as fx's custom connection "local". Written by the unkernel launcher's
+# as fx's custom connection "local". Written by the cabin launcher's
 # "fx (local model)" app.
 #   ./fx-local.sh                       asks which model (on a terminal); Enter: Qwen3 1.7B (Q4_K_M, 1296 MiB): tool calls; guest memory 3 GiB or more
 #   MODEL=qwen3 ./fx-local.sh           Qwen3 0.6B (Q4_K_M, 498 MiB): quicker, weaker at tool calls

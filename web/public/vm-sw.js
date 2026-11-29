@@ -134,7 +134,7 @@ async function relay(event, vmId, port, path) {
 	const body = req.method === "GET" || req.method === "HEAD" ? null : await req.arrayBuffer();
 	const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
 	const pages = all.filter((c) => !new URL(c.url).pathname.startsWith("/vm/"));
-	const gone = `No open unkernel page runs VM ${vmId}: the preview needs the page that started it, in this browser. ` +
+	const gone = `No open cabin page runs VM ${vmId}: the preview needs the page that started it, in this browser. ` +
 		"Each boot gets a new id, so after a reload open the preview again from the page.";
 	if (!pages.length) return text(502, gone);
 

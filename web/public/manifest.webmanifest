@@ -1,8 +1,8 @@
 {
 	"id": "/",
-	"name": "unkernel",
-	"short_name": "unkernel",
-	"description": "A real Linux kernel, compiled to WebAssembly, running Alpine Linux in the browser.",
+	"name": "cabin",
+	"short_name": "cabin",
+	"description": "Full Linux, Docker and k3s in WebAssembly, in the browser.",
 	"start_url": "/",
 	"scope": "/",
 	"display": "standalone",

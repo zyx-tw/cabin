@@ -541,7 +541,7 @@ static void panel_content(int lvl)
 			lay_center("MEADOW", 0xffe27a, 2);
 		}
 		if (LH >= 220 && lvl <= 2)
-			lay_center("AN UNKERNEL NIGHT GAME", 0xa898d8, 1);
+			lay_center("A CABIN NIGHT GAME", 0xa898d8, 1);
 		lay_y += gap;
 		for (const signed char *r = sets[lvl]; *r >= 0; r++)
 			if (*r != 7)

@@ -1202,7 +1202,7 @@ function nojitRatio(b: PartB): number | undefined {
 function reportText(): string {
 	const r = report;
 	const L = [
-		"unkernel SMP probe",
+		"cabin SMP probe",
 		`date ${r.date}${r.durationS ? `, took ${r.durationS} s` : ""}`,
 		`ua ${env.ua}`,
 		`hardwareConcurrency ${env.hardwareConcurrency}, deviceMemory ${env.deviceMemory ?? "?"}, crossOriginIsolated ${env.crossOriginIsolated}, isSecureContext ${env.isSecureContext}, origin ${env.origin} (${env.originKind}), jspi ${env.jspi}, smp ${env.smp}, timer step ${env.timerResUs} µs`,

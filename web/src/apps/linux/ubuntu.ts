@@ -53,7 +53,7 @@ const OURS_SH = '[ "$(od -An -tx1 -j18 -N2 "$R/usr/bin/bash" 2>/dev/null | tr -d
 
 const UBUNTU_SH = String.raw`#!/bin/sh
 # Ubuntu Base 26.10 arm64 from cdimage.ubuntu.com, in a chroot on this
-# guest (Alpine or Debian). Written by the unkernel launcher's Ubuntu demo.
+# guest (Alpine or Debian). Written by the cabin launcher's Ubuntu demo.
 # Run it as root (sudo ./ubuntu.sh): it unpacks a root file system, mounts
 # and chroots.
 set -e

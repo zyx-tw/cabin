@@ -102,7 +102,7 @@ const PAGE = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nitro in unkernel</title>
+<title>Nitro in cabin</title>
 <style>
 	:root { color-scheme: dark; --bg: #000; --fg: #ededed; --dim: #a1a1a1; --faint: #707070; --line: #242424; --card: #0a0a0a; --soft: #141414; --ok: #3ecf8e; --err: #ff6166; }
 	@media (prefers-color-scheme: light) {
