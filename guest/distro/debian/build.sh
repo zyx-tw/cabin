@@ -197,8 +197,9 @@ grep -qx 'rg ripgrep' "$stage/usr/lib/kw-commands" ||
 # --- boot ---------------------------------------------------------------------
 # The hostname (the kw layer's rc sets it from /etc/hostname); DNS comes
 # with the DHCP lease (/usr/lib/kw/udhcpc writes /etc/resolv.conf).
-echo unkernel > "$stage/etc/hostname"
-printf '127.0.0.1\tlocalhost\n127.0.1.1\tunkernel\n::1\tlocalhost ip6-localhost ip6-loopback\n' > "$stage/etc/hosts"
+# cabin: the host name is cabin.
+echo cabin > "$stage/etc/hostname"
+printf '127.0.0.1\tlocalhost\n127.0.1.1\tcabin\n::1\tlocalhost ip6-localhost ip6-loopback\n' > "$stage/etc/hosts"
 
 # /sbin/init -> /usr/local/sbin/kw-init (rootfs/usr/sbin/init), poweroff,
 # halt and reboot for it, and the shell's prompt.
