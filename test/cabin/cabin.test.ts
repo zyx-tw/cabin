@@ -10,7 +10,9 @@
 //   CABIN_ONLY=net,docker ...  # only these suites
 //
 // Suites: features (each kernel feature, no downloads; CI's default with
-// switch), net, storage, security, docker, k3s and talos (2 CPUs, the SMP kernel),
+// switch), net, storage, security, docker (on debian, where Docker installs
+// at its first use, and on debian-docker, which has it in the image), k3s
+// and talos (2 CPUs, the SMP kernel),
 // systemd (cabin-systemd enable, then a second boot from the same data
 // disk), switch (2 guests on one Switch). They need network access (apt,
 // Docker Hub, GitHub).
@@ -29,8 +31,11 @@ const kernel = join(build, "bundle/unkernel.wasm");
 const distro = join(build, "distro/debian.erofs");
 const only = process.env.CABIN_ONLY?.split(",").filter(Boolean);
 const missing = [kernel, distro].find((f) => !existsSync(f));
-const skip = (name: string): string | false =>
-	missing ? `${missing} is not built (kernel/build.sh smp, kernel/build.sh distro debian)` : only && !only.includes(name) ? "not in CABIN_ONLY" : false;
+const distroFile = (name = "debian"): string => join(build, "distro", `${name}.erofs`);
+const skip = (name: string, image?: string): string | false =>
+	missing ? `${missing} is not built (kernel/build.sh smp, kernel/build.sh distro debian)`
+		: image && !existsSync(image) ? `${image} is not built (KW_DEBIAN_DOCKER=1 kernel/build.sh distro debian)`
+		: only && !only.includes(name) ? "not in CABIN_ONLY" : false;
 
 const guest = (f: string): string => readFileSync(new URL(`./guest/${f}`, import.meta.url), "utf8");
 const dec = (x: string | Uint8Array): string => (typeof x === "string" ? x : new TextDecoder().decode(x));
@@ -42,12 +47,13 @@ interface BootOptions {
 	memoryMiB?: number;
 	net?: NetDevice;
 	disk?: string;
+	distro?: string; // an image of distro/ other than debian
 }
 
 async function boot(o: BootOptions = {}): Promise<Guest> {
 	return createKernel({
 		kernel,
-		distro,
+		distro: o.distro ? distroFile(o.distro) : distro,
 		net: o.net ?? directBackend(),
 		memoryMiB: o.memoryMiB ?? 2048,
 		...(o.cpus ? { cpus: o.cpus } : {}),
@@ -92,15 +98,18 @@ function verdict(out: string, log: (s: string) => void): void {
 	assert.deepEqual(failed, [], `${failed.length} of ${lines.length} checks failed`);
 }
 
-function suite(name: string, opts: BootOptions & { timeoutS: number }): void {
-	test(name, { skip: skip(name), timeout: (opts.timeoutS + 120) * 1000 }, async (t) => {
-		const vm = await boot(opts);
-		try {
-			verdict(await sh(vm, guest("lib.sh") + guest(`${name}.sh`), opts.timeoutS), (s) => t.diagnostic(s));
-		} finally {
-			await shutdown(vm);
-		}
-	});
+/** A suite on debian, and again on each image of `also` (a test "NAME (IMAGE)", in CABIN_ONLY as NAME). */
+function suite(name: string, opts: BootOptions & { timeoutS: number; also?: string[] }): void {
+	for (const image of [undefined, ...(opts.also ?? [])]) {
+		test(image ? `${name} (${image})` : name, { skip: skip(name, image && distroFile(image)), timeout: (opts.timeoutS + 120) * 1000 }, async (t) => {
+			const vm = await boot({ ...opts, distro: image });
+			try {
+				verdict(await sh(vm, guest("lib.sh") + guest(`${name}.sh`), opts.timeoutS), (s) => t.diagnostic(s));
+			} finally {
+				await shutdown(vm);
+			}
+		});
+	}
 }
 
 // The fast suite: what CI runs on every pull request (with switch).
@@ -109,7 +118,8 @@ suite("net", { timeoutS: 900 });
 // One CPU: io_uring can hang on SMP (about 1 run in 10; README, Limits).
 suite("storage", { timeoutS: 1500 });
 suite("security", { timeoutS: 900 });
-suite("docker", { cpus: 2, memoryMiB: 3072, timeoutS: 1800 });
+// On debian-docker the same checks follow what its image promises first.
+suite("docker", { cpus: 2, memoryMiB: 3072, timeoutS: 1800, also: ["debian-docker"] });
 suite("k3s", { cpus: 2, memoryMiB: 3072, timeoutS: 1800 });
 // Talos asks for 2 GiB for its node, on top of Docker.
 suite("talos", { cpus: 2, memoryMiB: 4000, timeoutS: 2400 });

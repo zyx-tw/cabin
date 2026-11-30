@@ -2,7 +2,19 @@
 # Copyright (C) 2026 zyx-tw/cabin contributors
 # Docker with its own bridge network: published ports, container DNS, NAT
 # and resource limits.
-docker info >/dev/null 2>&1 || echo "FAIL docker-install"
+# debian-docker has Docker in the image, not started and not configured:
+# the shim writes daemon.json at the first docker command, then the init
+# script is enabled for the next boot.
+if dpkg -s docker.io >/dev/null 2>&1; then
+	preinstalled=1
+	r image-idle sh -c '! pgrep -x dockerd >/dev/null && [ ! -e /etc/docker/daemon.json ] && ls /etc/rc2.d/K??docker >/dev/null'
+	r image-groups sh -c 'i=$(getent group input | cut -d: -f3); d=$(getent group docker | cut -d: -f3); [ -n "$i" ] && [ -n "$d" ] && [ "$i" != "$d" ]'
+fi
+first=$(docker info 2>&1) || echo "FAIL docker-install"
+if [ -n "${preinstalled:-}" ]; then
+	r image-no-install sh -c 'case $1 in *"apt-get install"*) exit 1 ;; esac' sh "$first"
+	r image-configured sh -c 'grep -q kw-crun /etc/docker/daemon.json && ls /etc/rc2.d/S??docker >/dev/null && ! ls /etc/rc2.d/K??docker >/dev/null 2>&1'
+fi
 r bridge-network sh -c 'docker network inspect bridge >/dev/null && ip link show docker0 >/dev/null'
 r publish sh -c 'docker run -d --name web -p 8080:80 nginx:alpine >/dev/null && for i in $(seq 120); do [ "$(curl -s -o /dev/null -w %{http_code} http://127.0.0.1:8080/)" = 200 ] && exit 0; sleep 1; done; exit 1'
 r dns sh -c 'docker network create n >/dev/null && docker run -d --name peer --network n alpine sleep 600 >/dev/null && docker run --rm --network n alpine ping -c1 -W5 peer >/dev/null'
