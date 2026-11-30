@@ -13,6 +13,7 @@ fi
 first=$(docker info 2>&1) || echo "FAIL docker-install"
 if [ -n "${preinstalled:-}" ]; then
 	r image-no-install sh -c 'case $1 in *"apt-get install"*) exit 1 ;; esac' sh "$first"
+	r image-man sh -c 'man -w ls >/dev/null && man -w 7 signal >/dev/null && man -w apt-get >/dev/null && man -k mkdir | grep -q "^mkdir (1)"'
 	r image-user-in-group sh -c 'id -nG user | tr " " "\n" | grep -qx docker'
 	r image-user-runs-docker sudo -u user sh -c 'docker version >/dev/null'
 	r image-configured sh -c 'grep -q kw-crun /etc/docker/daemon.json && ls /etc/rc2.d/S??docker >/dev/null && ! ls /etc/rc2.d/K??docker >/dev/null 2>&1'

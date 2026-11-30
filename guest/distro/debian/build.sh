@@ -247,13 +247,29 @@ DEBIAN_PACKAGES="curl wget ca-certificates unzip procps less vim-tiny xz-utils z
 # more with these), so that VM gets more of it. Docker's init script is
 # disabled in the image: the docker shim writes daemon.json (the data root,
 # the runtime) before the first start, and enables it again then.
-image=debian vm_mem=() docker_rc=: user_groups=()
+image=debian vm_mem=() docker_rc=: user_groups=() apt_reinstall=
 if [ "${KW_DEBIAN_DOCKER:-}" = 1 ]; then
 	# The user is in the group docker, as the shim would make it after an
 	# install on first use: with the packages already here it never does.
 	image=debian-docker vm_mem=(--mem 2048) user_groups=(docker)
 	docker_rc='update-rc.d docker disable >> /tmp/kw-log 2>&1 || { cat /tmp/kw-log; exit 1; }'
 	DEBIAN_PACKAGES="$DEBIAN_PACKAGES docker.io docker-cli crun"
+	# Man pages for a learner's first man: the base image leaves out
+	# /usr/share/man (dpkg's path-exclude), so man-db alone finds no page.
+	# The exclusion goes, and the packages whose commands a course uses are
+	# installed again so that their pages are unpacked; man-db's trigger
+	# builds the index.
+	DEBIAN_MAN_REINSTALL="coreutils bash grep sed findutils util-linux procps less iproute2 tar gzip diffutils mawk passwd login mount apt dpkg sudo"
+	DEBIAN_PACKAGES="$DEBIAN_PACKAGES man-db manpages $DEBIAN_MAN_REINSTALL"
+	apt_reinstall=--reinstall
+	python3 -I - "$stage/etc/dpkg/dpkg.cfg.d/docker" <<'PYEOF'
+import sys
+f = sys.argv[1]
+lines = open(f).read().split("\n")
+if lines.count("path-exclude /usr/share/man/*") != 1:
+    sys.exit(f"debian: {f}: expected the line 'path-exclude /usr/share/man/*' once (upstream changed it?)")
+open(f, "w").write("\n".join(l for l in lines if l != "path-exclude /usr/share/man/*"))
+PYEOF
 fi
 # Both are made by the image's own programs: the tree as it is at that
 # point becomes a first image (erofs, uncompressed), which boots on the
@@ -297,7 +313,7 @@ else
 		script+='; apt-cache gencaches; [ ! -e /var/cache/apt/pkgcache.bin ]'
 		gets+=(--get /var/cache/apt/srcpkgcache.bin="$distro_out/$gen.srcpkgcache.bin")
 	fi
-	script+="; apt-get install -qq --print-uris --no-install-recommends $DEBIAN_PACKAGES > /tmp/kw-uris"
+	script+="; apt-get install -qq --print-uris --no-install-recommends $apt_reinstall $DEBIAN_PACKAGES > /tmp/kw-uris"
 	genimage
 	node "$guest/tools/vm-run.ts" "$kernel" "$distro_out/$gen.erofs" --timeout 300 \
 		"${gets[@]}" --get /tmp/kw-uris="$distro_out/$gen.uris" "$script" ||
@@ -338,7 +354,7 @@ else
 		set -e
 		[ -d $u ]
 		touch /tmp/kw-stamp
-		apt-get install -y -q --no-download --no-install-recommends -o Dir::Cache::Archives=/kw-debs/ \
+		apt-get install -y -q --no-download --no-install-recommends $apt_reinstall -o Dir::Cache::Archives=/kw-debs/ \
 			$DEBIAN_PACKAGES > /tmp/kw-log 2>&1 ||
 			{ cat /tmp/kw-log; exit 1; }
 		[ \"\$(dpkg-query -W -f '\${db:Status-Abbrev}\n' $DEBIAN_PACKAGES | sort -u)\" = 'ii ' ]
