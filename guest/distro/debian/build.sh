@@ -247,9 +247,11 @@ DEBIAN_PACKAGES="curl wget ca-certificates unzip procps less vim-tiny xz-utils z
 # more with these), so that VM gets more of it. Docker's init script is
 # disabled in the image: the docker shim writes daemon.json (the data root,
 # the runtime) before the first start, and enables it again then.
-image=debian vm_mem=() docker_rc=:
+image=debian vm_mem=() docker_rc=: user_groups=()
 if [ "${KW_DEBIAN_DOCKER:-}" = 1 ]; then
-	image=debian-docker vm_mem=(--mem 2048)
+	# The user is in the group docker, as the shim would make it after an
+	# install on first use: with the packages already here it never does.
+	image=debian-docker vm_mem=(--mem 2048) user_groups=(docker)
 	docker_rc='update-rc.d docker disable >> /tmp/kw-log 2>&1 || { cat /tmp/kw-log; exit 1; }'
 	DEBIAN_PACKAGES="$DEBIAN_PACKAGES docker.io docker-cli crun"
 fi
@@ -399,7 +401,7 @@ printf '\n%s\n%s\n' '# unkernel: the kw profile files in interactive shells that
 	'[ -r /usr/lib/kw/shrc ] && . /usr/lib/kw/shrc' >> "$stage/etc/bash.bashrc"
 # Without sudo (no bundle or node: no packages) every session stays root's.
 if [ -x "$stage/usr/bin/sudo" ]; then
-	install_user "$stage" /bin/bash sudo audio video input users
+	install_user "$stage" /bin/bash sudo audio video input users "${user_groups[@]}"
 	# cabin: no README in the user's home.
 fi
 
