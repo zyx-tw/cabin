@@ -100,6 +100,10 @@ if ! installed || [ ! -e $conf ]; then
 		[ $ok = 0 ] || rc=127 die "installing docker.io, docker-cli and crun failed"
 		[ "$EUID" = 0 ] || asroot usermod -aG docker "$(id -un)" || die "cannot add $(id -un) to the group docker"
 	fi
+	# cabin: debian-docker has Docker installed but its init script disabled
+	# (build.sh), so that nothing starts dockerd before daemon.json is here;
+	# from now on the boot starts it, as after an install here.
+	asroot update-rc.d docker enable >/dev/null 2>&1 || true
 fi
 
 # --- start ----------------------------------------------------------------------

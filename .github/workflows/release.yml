@@ -322,6 +322,10 @@ jobs:
       - name: Build the distro images
         run: |
           kernel/build.sh distro 2>&1 | tee distro.log
+          # cabin: debian-docker.erofs, Debian with Docker installed (the
+          # switch is KW_DEBIAN_DOCKER; debian.erofs stays as it is); the
+          # index is made again with it
+          KW_DEBIAN_DOCKER=1 kernel/build.sh distro debian 2>&1 | tee -a distro.log
           if grep -q "has no apt cache" distro.log; then
             echo "::error::the Debian image was built without apt's cache"
             exit 1
@@ -336,9 +340,10 @@ jobs:
             if (j.abi !== want) fail(`abi ${j.abi}, include/kw_emu.h has ${want}`);
             if (!j.base) fail("no base id");
             const names = j.distros.map((d) => d.name).sort().join(",");
-            if (names !== "alpine,debian") fail(`distros ${names}, expected alpine,debian`);
+            // cabin: debian-docker is Debian with Docker installed (KW_DEBIAN_DOCKER=1)
+            if (names !== "alpine,debian,debian-docker") fail(`distros ${names}, expected alpine,debian,debian-docker`);
             for (const d of j.distros) {
-              if (!/^[a-z0-9]+\.erofs$/.test(d.file)) fail(`${d.name}: ${d.file} is not an erofs image`);
+              if (!/^[a-z0-9]+(-[a-z0-9]+)*\.erofs$/.test(d.file)) fail(`${d.name}: ${d.file} is not an erofs image`);
               const b = fs.readFileSync(`vendor/build/distro/${d.file}`);
               const sum = crypto.createHash("sha256").update(b).digest("hex");
               if (b.length !== d.size || sum !== d.sha256) fail(`${d.file}: ${b.length} bytes, ${sum}`);

@@ -9,7 +9,8 @@
 # runtime its init calls (/usr/lib/kw/: mounts, network by DHCP, welcome,
 # shutdown) come from the base's kw layer. No pre-overlay hook. The files
 # unkernel adds are in rootfs/, at their installed paths
-# (guest/lib/stage.sh: install_tree).
+# (guest/lib/stage.sh: install_tree). cabin: with KW_DEBIAN_DOCKER=1 the
+# image is debian-docker.erofs, with Docker installed (DEBIAN_PACKAGES).
 #
 #   /sbin/init                -> /usr/local/sbin/kw-init (bash; Debian's
 #                             /sbin is a link to /usr/sbin): the kw layer's
@@ -239,6 +240,19 @@ chmod 755 "$stage/usr/lib/kw/xwayland-satellite"
 # libxcb-cursor0, libfontconfig1: xwayland-satellite's libraries (with
 # fontconfig's DejaVu fonts, about 7 MiB installed).
 DEBIAN_PACKAGES="curl wget ca-certificates unzip procps less vim-tiny xz-utils zstd iproute2 htop tmux sudo libatomic1 sysv-rc dbus-daemon libxcb-cursor0 libfontconfig1"
+# cabin: KW_DEBIAN_DOCKER=1 builds debian-docker.erofs, this image with the
+# packages the docker shim installs on first use (docker.io, docker-cli,
+# crun) already in it; without it the build is debian.erofs as before.
+# The install runs in a VM whose root changes are in memory (about 210 MiB
+# more with these), so that VM gets more of it. Docker's init script is
+# disabled in the image: the docker shim writes daemon.json (the data root,
+# the runtime) before the first start, and enables it again then.
+image=debian vm_mem=() docker_rc=:
+if [ "${KW_DEBIAN_DOCKER:-}" = 1 ]; then
+	image=debian-docker vm_mem=(--mem 2048)
+	docker_rc='update-rc.d docker disable >> /tmp/kw-log 2>&1 || { cat /tmp/kw-log; exit 1; }'
+	DEBIAN_PACKAGES="$DEBIAN_PACKAGES docker.io docker-cli crun"
+fi
 # Both are made by the image's own programs: the tree as it is at that
 # point becomes a first image (erofs, uncompressed), which boots on the
 # distroless bundle (guest/tools/vm-run.ts); files come out over exec's
@@ -317,7 +331,7 @@ else
 	echo "debian: installing $DEBIAN_PACKAGES ($n packages) in the image" >&2
 	genimage
 	u=/run/kw-lower/kw/tmp/upper
-	node "$guest/tools/vm-run.ts" "$kernel" "$distro_out/$gen.erofs" --timeout 900 \
+	node "$guest/tools/vm-run.ts" "$kernel" "$distro_out/$gen.erofs" --timeout 900 "${vm_mem[@]}" \
 		--get /tmp/kw-pkgs.tar="$distro_out/$gen.pkgs.tar" --get /tmp/kw-gone="$distro_out/$gen.gone" "
 		set -e
 		[ -d $u ]
@@ -327,6 +341,7 @@ else
 			{ cat /tmp/kw-log; exit 1; }
 		[ \"\$(dpkg-query -W -f '\${db:Status-Abbrev}\n' $DEBIAN_PACKAGES | sort -u)\" = 'ii ' ]
 		update-rc.d sudo disable >> /tmp/kw-log 2>&1 || { cat /tmp/kw-log; exit 1; }
+		$docker_rc
 		cd $u
 		find . -mindepth 1 -cnewer /tmp/kw-stamp -type c | sort > /tmp/kw-gone
 		find . -mindepth 1 -cnewer /tmp/kw-stamp ! -type c ! -path './var/log/*' \\
@@ -357,10 +372,15 @@ policy="$stage/usr/sbin/policy-rc.d"
 # ~/.bashrc (from /etc/skel) would set Debian's prompt over kw-prompt.sh's
 # in every shell: the two exact lines become no-ops, so that a change
 # upstream fails the build.
+# cabin: docker.io's group docker is made first and has gid 101 then, so
+# with KW_DEBIAN_DOCKER=1 the input group takes the next free gid.
+input_gid=101
+[ "${KW_DEBIAN_DOCKER:-}" != 1 ] ||
+	while awk -F: -v g="$input_gid" '$3 == g { f = 1 } END { exit !f }' "$stage/etc/group"; do input_gid=$((input_gid + 1)); done
 grep -q '^input:' "$stage/etc/group" || {
-	! awk -F: '$3 == 101 { f = 1 } END { exit !f }' "$stage/etc/group" ||
-		{ echo "debian: gid 101 is taken: pick another for the input group" >&2; exit 1; }
-	echo "input:x:101:" >> "$stage/etc/group"
+	! awk -F: -v g="$input_gid" '$3 == g { f = 1 } END { exit !f }' "$stage/etc/group" ||
+		{ echo "debian: gid $input_gid is taken: pick another for the input group" >&2; exit 1; }
+	echo "input:x:$input_gid:" >> "$stage/etc/group"
 	echo "input:!::" >> "$stage/etc/gshadow"
 }
 python3 -I - "$stage/etc/skel/.bashrc" <<'EOF'
@@ -399,14 +419,14 @@ mv "$stage/usr/lib/kw-commands.new" "$stage/usr/lib/kw-commands"
 KW_WARM_SCRIPT='apt-cache show bash >/dev/null; apt-cache policy >/dev/null; apt show bash >/dev/null 2>&1; apt-get -s install git >/dev/null; dpkg -l >/dev/null'
 KW_WARM_EXCLUDE='var/lib/apt/lists/*'
 KW_WARM_FILES='usr/lib/apt/methods/http usr/bin/dpkg-deb usr/bin/dpkg-split'
-distro_images debian "$stage" "$DEBIAN_TARBALL" "debian-$DEBIAN_VERSION" "${mktree_opts[@]}" "${user_owner[@]}"
+distro_images "$image" "$stage" "$DEBIAN_TARBALL" "debian-$DEBIAN_VERSION" "${mktree_opts[@]}" "${user_owner[@]}"
 # apt in each final image takes the cache as it is: a new one would have
 # been written to the upper layer, with a new mtime.
 if [ -f "$stage/var/cache/apt/srcpkgcache.bin" ]; then
 	for fmt in $KW_DISTRO_FORMATS; do
-		node "$guest/tools/vm-run.ts" "$kernel" "$distro_out/debian.$fmt" --timeout 120 \
+		node "$guest/tools/vm-run.ts" "$kernel" "$distro_out/$image.$fmt" --timeout 120 \
 			'apt-cache policy bash >/dev/null && c=/var/cache/apt/srcpkgcache.bin &&
 			[ "$(stat -c %Y $c)" = "$(stat -c %Y /etc/apt/sources.list.d/debian.sources)" ]' ||
-			{ echo "debian: apt in debian.$fmt does not take its srcpkgcache.bin" >&2; exit 1; }
+			{ echo "debian: apt in $image.$fmt does not take its srcpkgcache.bin" >&2; exit 1; }
 	done
 fi
