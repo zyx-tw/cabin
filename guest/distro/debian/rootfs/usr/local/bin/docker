@@ -84,6 +84,11 @@ write_conf() {
 	} | asroot tee "$conf" >/dev/null
 }
 installed() { [ -x $real ] && [ -x /usr/sbin/dockerd ] && [ -x /usr/bin/crun ]; }
+# cabin: what the CLI answers without a daemon (--version, --help, help) runs
+# at once, with nothing installed, configured or started for it.
+if [ -x $real ]; then
+	case "${1-}" in --version|-v|--help|help) exec $real "$@" ;; esac
+fi
 if ! installed || [ ! -e $conf ]; then
 	need_root "setting up Docker"
 	installed || awk '$2 == "00000000" { f = 1 } END { exit !f }' /proc/net/route 2>/dev/null ||
@@ -114,7 +119,10 @@ if ! running; then
 	# cabin: delegate the controllers to child cgroups (systemd does this when it is PID 1).
 	! full_net || asroot sh -c 'echo "+cpu +cpuset +memory +pids +io" > /sys/fs/cgroup/cgroup.subtree_control' 2>/dev/null || true
 	say "${sudo:+sudo }service docker start"
-	asroot service docker start >/dev/null || die "service docker start failed"
+	# cabin: the init script's own messages (cgroup mounts that are already
+	# there) are noise at the first command of every boot; they show only
+	# when the start fails.
+	out=$(asroot service docker start 2>&1 >/dev/null) || die "service docker start failed"$'\n'"$out"
 fi
 for _ in $(seq 600); do
 	[ -S $sock ] && break

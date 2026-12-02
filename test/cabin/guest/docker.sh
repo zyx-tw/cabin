@@ -8,10 +8,12 @@
 if dpkg -s docker.io >/dev/null 2>&1; then
 	preinstalled=1
 	r image-idle sh -c '! pgrep -x dockerd >/dev/null && [ ! -e /etc/docker/daemon.json ] && ls /etc/rc2.d/K??docker >/dev/null'
+	r version-no-daemon sh -c 'docker --version | grep -q "^Docker version" && ! pgrep -x dockerd >/dev/null && [ ! -e /etc/docker/daemon.json ]'
 	r image-groups sh -c 'i=$(getent group input | cut -d: -f3); d=$(getent group docker | cut -d: -f3); [ -n "$i" ] && [ -n "$d" ] && [ "$i" != "$d" ]'
 fi
 first=$(docker info 2>&1) || echo "FAIL docker-install"
 if [ -n "${preinstalled:-}" ]; then
+	r image-quiet-start sh -c 'case $1 in *"already mounted"*) exit 1 ;; esac' sh "$first"
 	r image-no-install sh -c 'case $1 in *"apt-get install"*) exit 1 ;; esac' sh "$first"
 	r image-man sh -c 'man -w ls >/dev/null && man -w 7 signal >/dev/null && man -w apt-get >/dev/null && man -k mkdir | grep -q "^mkdir (1)"'
 	r image-user-in-group sh -c 'id -nG user | tr " " "\n" | grep -qx docker'
