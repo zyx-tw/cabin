@@ -36,7 +36,8 @@ import { statSync } from "node:fs";
 import path from "node:path";
 
 /** The file names served: what scripts/kernel.ts names the images. */
-export const DISTRO_FILE_RE = /^[a-z0-9]+(?:-([0-9a-f]{16}))?\.(?:erofs|ext4)$/;
+// cabin: a name may have hyphens (debian-docker); the hash is the last part.
+export const DISTRO_FILE_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*?(?:-([0-9a-f]{16}))?\.(?:erofs|ext4)$/;
 
 /** Cache-Control for an image whose name holds its hash. */
 export const IMMUTABLE = "public, max-age=31536000, immutable";

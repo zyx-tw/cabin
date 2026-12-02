@@ -114,7 +114,7 @@ export const VK_FILE = "kwvk-naga.wasm";
 const BASE_ASSET = "unkernel.wasm";
 const INDEX_ASSET = "distros.json";
 /** An image file: NAME.erofs or NAME.ext4 (distros.json's `file`). */
-const IMAGE_RE = /^([a-z0-9]+)\.(erofs|ext4)$/;
+const IMAGE_RE = /^([a-z0-9]+(?:-[a-z0-9]+)*)\.(erofs|ext4)$/; // cabin: hyphens (debian-docker)
 
 /** Which kernel the page runs, for the About dialog (__KW_BUILD__). */
 export interface KernelRelease {

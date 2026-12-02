@@ -58,7 +58,7 @@ export interface DistroIndex {
 
 /** One image in distros.json. */
 export interface DistroIndexEntry {
-	/** The distro's name (`[a-z0-9]+`), what /usr/lib/kw-distro says. */
+	/** The distro's name (`[a-z0-9]+` words joined by hyphens), what /usr/lib/kw-distro says. */
 	name: string;
 	/** The image's file name, next to distros.json (`<name>.erofs`). */
 	file: string;
