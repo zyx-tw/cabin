@@ -429,7 +429,7 @@ async function vercelImmutable(file: string): Promise<void> {
 	const routes = config.routes ??= [];
 	if (routes.some((r) => r.handle === "hit")) throw new Error(`[kernel] ${file} has a "hit" phase already; add the images' route to it`);
 	routes.push({ handle: "hit" }, {
-		src: "^/distros/[a-z0-9]+-[0-9a-f]{16}\\.(?:erofs|ext4)$", // a build's names only (scripts/kernel.ts servedName())
+		src: "^/distros/[a-z0-9]+(?:-[a-z0-9]+)*-[0-9a-f]{16}\\.(?:erofs|ext4)$", // cabin: hyphens; a build's names only (scripts/kernel.ts servedName())
 		headers: { "cache-control": IMMUTABLE },
 		continue: true,
 		important: true,

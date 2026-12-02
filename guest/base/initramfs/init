@@ -121,7 +121,7 @@ done
 [ -n "$fstype" ] || base_shell "the distro image $dev (LABEL=kwroot) does not mount as erofs or ext4"
 IFS= read -r name 2>/dev/null < /kw/distro/usr/lib/kw-distro
 case $name in
-'' | *[!a-z0-9]*)
+'' | -* | *- | *--* | *[!a-z0-9-]*) # cabin: words joined by hyphens (debian-docker)
 	say "kw-overlay: the image has no valid /usr/lib/kw-distro ('$name'), so its changes cannot be kept"
 	name= ;;
 esac

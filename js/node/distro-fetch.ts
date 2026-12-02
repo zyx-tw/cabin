@@ -110,7 +110,7 @@ function verified(file: string, e: DistroIndexEntry): boolean {
 function checkIndex(j: unknown, where: string): DistroIndex {
 	const ix = j as DistroIndex;
 	const ok = ix && Array.isArray(ix.distros) && ix.distros.every((d) =>
-		d && typeof d.name === "string" && /^[a-z0-9]+$/.test(d.name) && typeof d.file === "string" && /^[a-z0-9]+\.(erofs|ext4)$/.test(d.file) &&
+		d && typeof d.name === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(d.name) && typeof d.file === "string" && /^[a-z0-9]+(-[a-z0-9]+)*\.(erofs|ext4)$/.test(d.file) &&  // cabin: hyphens in names (debian-docker)
 		Number.isSafeInteger(d.size) && typeof d.sha256 === "string" && /^[0-9a-f]{64}$/.test(d.sha256));
 	if (!ok) throw new DistroFetchError(`${where} is not a distros.json index`);
 	return ix;
@@ -121,7 +121,7 @@ function checkIndex(j: unknown, where: string): DistroIndex {
  * package root (the directory with package.json).
  */
 export async function fetchDistroFrom(root: string, name: string, opts: FetchDistroOptions = {}): Promise<string> {
-	if (!/^[a-z0-9]+$/.test(name)) throw new DistroFetchError(`not a distro name: ${JSON.stringify(name)} (a name is [a-z0-9]+)`);
+	if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name)) throw new DistroFetchError(`not a distro name: ${JSON.stringify(name)} (a name is [a-z0-9]+ words joined by hyphens)`);  // cabin: hyphens
 	const progress = opts.onProgress ?? (() => {});
 	if ((opts.local ?? true) && isCheckout(root)) {
 		const dir = path.join(root, "vendor/build/distro");

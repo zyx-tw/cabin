@@ -363,7 +363,7 @@ let distro: string | undefined;
 if (distroOpt) {
 	const how = distroArg === undefined ? "the default distro, alpine" : `--distro ${distroOpt}`;
 	if (/^https?:\/\//.test(distroOpt)) distro = distroOpt;
-	else if (/^[a-z0-9]+$/.test(distroOpt) && !existsSync(distroOpt)) {
+	else if (/^[a-z0-9]+(-[a-z0-9]+)*$/.test(distroOpt) && !existsSync(distroOpt)) { // cabin: hyphens (debian-docker)
 		const at = (ext: string) => path.join(root, "vendor/build/distro", `${distroOpt}.${ext}`);
 		const found = (kernelHasErofs ? ["erofs", "ext4"] : ["ext4", "erofs"]).map(at).filter((f) => existsSync(f));
 		const none = `; --distro FILE boots an image file${distroArg === undefined ? ", --distro none the base shell without a distro" : ""}`;

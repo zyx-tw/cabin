@@ -67,7 +67,8 @@ const sha256 = (file) => new Promise((resolve, reject) => {
 
 /** The index of the images in `dir` (see the top). */
 export async function distrosIndex(dir, bundle) {
-	const names = new Set(readdirSync(dir).filter((f) => /^[a-z0-9]+\.(erofs|ext4)$/.test(f)).map((f) => f.replace(/\.\w+$/, "")));
+	// cabin: a name may have hyphens (debian-docker)
+	const names = new Set(readdirSync(dir).filter((f) => /^[a-z0-9]+(-[a-z0-9]+)*\.(erofs|ext4)$/.test(f)).map((f) => f.replace(/\.\w+$/, "")));
 	const distros = [];
 	for (const name of [...names].sort((a, b) => (a === "alpine" ? -1 : b === "alpine" ? 1 : a < b ? -1 : a > b ? 1 : 0))) {
 		const file = existsSync(path.join(dir, `${name}.erofs`)) ? `${name}.erofs` : `${name}.ext4`;

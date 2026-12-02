@@ -34,7 +34,7 @@ if [ -z "$name" ]; then
 	set -- /data/distros/*/
 	[ $# = 1 ] && [ -d "$1" ] && name=$(basename "$1")
 fi
-case $name in *[!a-z0-9]*) echo "kw-overlay: no distro '$name'" >&2; exit 2 ;; esac
+case $name in -* | *- | *--* | *[!a-z0-9-]*) echo "kw-overlay: no distro '$name'" >&2; exit 2 ;; esac # cabin: hyphens (debian-docker)
 st=/data/distros/$name
 # Whether this boot runs on the changes of $name.
 mounted() { [ "$ut" = data ] && [ "$name" = "$booted" ]; }
