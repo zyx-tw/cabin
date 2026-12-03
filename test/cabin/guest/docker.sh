@@ -26,3 +26,6 @@ r dns sh -c 'docker network create n >/dev/null && docker run -d --name peer --n
 r egress sh -c 'docker run --rm alpine wget -q -O /dev/null http://deb.debian.org/'
 r limits sh -c 'id=$(docker run -d --cpus 0.5 -m 64m alpine sleep 600) && d=$(find /sys/fs/cgroup -maxdepth 4 -type d -name "*$id*" | head -1) && test -n "$d" && grep -qx 67108864 $d/memory.max && grep -qx "50000 100000" $d/cpu.max'
 r oom-kill sh -c 'docker run --rm -m 32m alpine sh -c "head -c 200m /dev/zero | tail" >/dev/null 2>&1; [ $? = 137 ]'
+# dockerd gone (kill -9 leaves its socket file): the next command starts it
+# again instead of trusting the stale socket.
+r stale-socket sh -c 'pkill -9 dockerd; pkill -9 containerd; sleep 1; [ -S /run/docker.sock ] && ! pgrep -x dockerd >/dev/null && docker info >/dev/null'
