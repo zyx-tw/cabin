@@ -112,6 +112,12 @@ if ! installed || [ ! -e $conf ]; then
 fi
 
 # --- start ----------------------------------------------------------------------
+# cabin: the init script's own messages (cgroup mounts that are already
+# there) are noise at the first command of every boot; they show only
+# when the start fails.
+start_dockerd() {
+	out=$(asroot service docker start 2>&1 >/dev/null) || die "service docker start failed"$'\n'"$out"
+}
 if ! running; then
 	need_root "starting dockerd"
 	# Without a data root in daemon.json: the tmpfs, again after a reboot.
@@ -119,17 +125,52 @@ if ! running; then
 	# cabin: delegate the controllers to child cgroups (systemd does this when it is PID 1).
 	! full_net || asroot sh -c 'echo "+cpu +cpuset +memory +pids +io" > /sys/fs/cgroup/cgroup.subtree_control' 2>/dev/null || true
 	say "${sudo:+sudo }service docker start"
-	# cabin: the init script's own messages (cgroup mounts that are already
-	# there) are noise at the first command of every boot; they show only
-	# when the start fails.
-	out=$(asroot service docker start 2>&1 >/dev/null) || die "service docker start failed"$'\n'"$out"
+	start_dockerd
 fi
-for _ in $(seq 600); do
-	[ -S $sock ] && break
-	running || die "dockerd stopped; the end of /var/log/docker.log:"$'\n'"$(tail -n 5 /var/log/docker.log 2>/dev/null)"
-	sleep 0.1
+# cabin: the init script starts dockerd with start-stop-daemon --background,
+# so right after `service docker start` returns the process may not be there
+# yet (it is a fork that has not exec'd): dockerd counts as stopped only
+# after 5 s without it (50 checks in a row). The socket file is not an answer
+# (dockerd binds it early, and one left by a dockerd that exited stays): the
+# daemon must answer /_ping.
+ping_dockerd() {
+	[ -S $sock ] || return 1
+	local c=(curl -sf -m 2 --unix-socket $sock http://localhost/_ping)
+	if [ -w $sock ] || [ "$EUID" = 0 ]; then "${c[@]}" >/dev/null
+	elif sudo -n true 2>/dev/null; then sudo -n "${c[@]}" >/dev/null
+	else return 0; fi  # no way to ask it: the file will have to do
+}
+wait_dockerd() {
+	local gone=0
+	for _ in $(seq 1800); do
+		if running; then
+			gone=0
+			ping_dockerd && return 0
+		else
+			gone=$((gone + 1))
+			[ $gone -lt 50 ] || return 1
+		fi
+		sleep 0.1
+	done
+	return 2
+}
+# cabin: on a cold image (its blocks still come over the network) dockerd can
+# give up before containerd is up ("failed to start containerd: timeout
+# waiting for containerd to start") and exit. What it read stays cached, so
+# starting it again works: up to 3 starts in all.
+tries=1
+until wait_dockerd; do
+	st=$?
+	if [ $st = 1 ] && [ $tries -lt 3 ]; then
+		tries=$((tries + 1))
+		need_root "starting dockerd"
+		say "dockerd exited while starting (the image is still loading), starting it again ($tries/3)"
+		start_dockerd
+		continue
+	fi
+	[ $st = 1 ] && die "dockerd stopped; the end of /var/log/docker.log:"$'\n'"$(tail -n 5 /var/log/docker.log 2>/dev/null)"
+	die "dockerd did not create $sock in 180 s (/var/log/docker.log)"
 done
-[ -S $sock ] || die "dockerd did not create $sock in 60 s (/var/log/docker.log)"
 
 # --- network: the guest's, unless the arguments name one --------------------------
 # The command: the first argument after the CLI's own options.
