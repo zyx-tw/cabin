@@ -177,7 +177,7 @@ export function wispBackend(url: string | readonly string[], opts: WispBackendOp
 					abortAttempt = null;
 				}
 				if (settled) return;
-			} else wsInit = wsInitFor(opts.protocols);
+			} else wsInit = wsInitFor(getProtocols);
 			for (const u of urls) {
 				let s: WebSocket;
 				try { s = new WebSocket(u, wsInit); } catch { if (--pending === 0) fail(); continue; }
