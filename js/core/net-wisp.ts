@@ -43,8 +43,14 @@ export interface WispBackendOptions {
 	 * (`["app.v1", "app.token.<t>"]`). Unlike headers, browsers send them, so
 	 * a server can authenticate the connection without a secret in the URL.
 	 * The server must echo one of them and still speak Wisp v1.
+	 *
+	 * cabin: a function is called before every WebSocket connect attempt (the first
+	 * and each reconnect) and its result, awaited, is offered, so a credential
+	 * that expires can be renewed. If it throws or rejects, the attempt fails
+	 * like a refused handshake (guest connects are reset until the retry
+	 * window passes).
 	 */
-	protocols?: string[];
+	protocols?: string[] | (() => string[] | Promise<string[]>);
 	/**
 	 * Resolve names yourself (e.g. over DNS-over-HTTPS), with the contract of
 	 * NetBackend.lookup, instead of getting fake addresses: the guest sees
@@ -115,10 +121,12 @@ export function wispBackend(url: string | readonly string[], opts: WispBackendOp
 	const log = opts.log ?? (() => {});
 	// Node's WebSocket takes { protocols, headers } as its second argument;
 	// browsers take only the protocols.
-	const protocols = opts.protocols?.length ? opts.protocols : undefined;
-	const wsInit = opts.headers && !isBrowser()
-		? ({ headers: opts.headers, protocols } as unknown as string[])
-		: protocols;
+	const wsInitFor = (list: string[] | undefined) => {
+		const protocols = list?.length ? list : undefined;
+		return opts.headers && !isBrowser()
+			? ({ headers: opts.headers, protocols } as unknown as string[])
+			: protocols;
+	};
 	let ws: WebSocket | null = null, ready: Promise<WebSocket> | null = null, failedAt = -Infinity, warned = false;
 	let initialCredit = 0;
 	let nextId = 1;
@@ -129,13 +137,14 @@ export function wispBackend(url: string | readonly string[], opts: WispBackendOp
 	// nameToIp is kept in order of last use (lookup or connect), oldest first.
 	const touch = (name: string, ip: number) => { nameToIp.delete(name); nameToIp.set(name, ip); };
 	let connecting: WebSocket[] = [];   // sockets racing for the handshake
+	let abortAttempt: (() => void) | null = null;   // set while a protocols callback is pending
 
 	// With several URLs, all are tried at once and the first to complete the
 	// handshake (the stream 0 CONTINUE) wins; the others are closed.
 	function connectWs(): Promise<WebSocket> {
 		if (ready) return ready;
 		if (performance.now() - failedAt < RETRY_MS) return Promise.reject(new Error("wisp server unavailable"));
-		ready = new Promise<WebSocket>((resolve, reject) => {
+		ready = new Promise<WebSocket>(async (resolve, reject) => {
 			const t0 = performance.now();
 			const sockets: WebSocket[] = (connecting = []);
 			let settled = false, pending = urls.length;
@@ -150,6 +159,25 @@ export function wispBackend(url: string | readonly string[], opts: WispBackendOp
 				reject(new Error("wisp server unavailable"));
 			};
 			const timer = setTimeout(fail, HANDSHAKE_TIMEOUT_MS);
+			// cabin: a protocols function runs before every attempt (awaited, and
+			// the timeout above covers it); an array is used as is, synchronously.
+			let wsInit: ReturnType<typeof wsInitFor>;
+			const getProtocols = opts.protocols;
+			if (typeof getProtocols === "function") {
+				abortAttempt = fail;
+				try {
+					// Never synchronous, so a throw cannot fail() before `ready` is assigned.
+					const list = await Promise.resolve().then(() => getProtocols());
+					if (!Array.isArray(list)) throw new TypeError("protocols must return an array of strings");
+					wsInit = wsInitFor(list);
+				} catch (e) {
+					log(`[net] wisp protocols callback failed: ${e instanceof Error ? e.message : String(e)}`);
+					return fail();
+				} finally {
+					abortAttempt = null;
+				}
+				if (settled) return;
+			} else wsInit = wsInitFor(opts.protocols);
 			for (const u of urls) {
 				let s: WebSocket;
 				try { s = new WebSocket(u, wsInit); } catch { if (--pending === 0) fail(); continue; }
@@ -322,7 +350,7 @@ export function wispBackend(url: string | readonly string[], opts: WispBackendOp
 		/** Drop the WebSocket (and with it every stream), or abandon a handshake in progress. */
 		close() {
 			ws?.close();
-			if (!ws) for (const s of connecting) s.close();
+			if (!ws) { abortAttempt?.(); for (const s of connecting) s.close(); }
 		},
 	};
 }

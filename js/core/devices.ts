@@ -91,8 +91,8 @@ export interface NetSpec extends SpecCommon {
 		| { kind: "direct" }
 		| {
 			kind: "wisp"; servers: string | string[]; headers?: Record<string, string>;
-			/** WebSocket subprotocols to offer, e.g. a credential (net-wisp.ts WispBackendOptions). */
-			protocols?: string[];
+			/** WebSocket subprotocols to offer, e.g. a credential (net-wisp.ts WispBackendOptions). cabin: a function is called before every connect attempt. */
+			protocols?: string[] | (() => string[] | Promise<string[]>);
 			/** Plain HTTP to these host names is answered with fetch() from these base URLs (net-fetch.ts fetchRoutes()). */
 			routes?: Record<string, string>;
 		};
