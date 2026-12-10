@@ -174,7 +174,9 @@ export function wispBackend(url: string | readonly string[], opts: WispBackendOp
 					log(`[net] wisp protocols callback failed: ${e instanceof Error ? e.message : String(e)}`);
 					return fail();
 				} finally {
-					abortAttempt = null;
+					// Only this attempt's own handle: a callback that answers after its
+					// attempt was abandoned must not disarm the attempt that followed.
+					if (abortAttempt === fail) abortAttempt = null;
 				}
 				if (settled) return;
 			} else wsInit = wsInitFor(getProtocols);

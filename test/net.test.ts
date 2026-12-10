@@ -589,3 +589,34 @@ test("Wisp subprotocols: close() while the function is pending gives up at once"
 		stop();
 	}
 });
+
+test("Wisp subprotocols: a late answer from an abandoned attempt leaves close() able to abandon the next one", async () => {
+	const { offered, url, stop } = await protocolServer(true);
+	try {
+		let calls = 0, answerFirst: (list: string[]) => void = () => {};
+		const b = wispBackend(url, {
+			protocols: () => ++calls === 1
+				? new Promise<string[]>((r) => { answerFirst = r; })
+				: new Promise<string[]>(() => {}),
+		});
+		const first = collect(b, "198.18.0.1", 80);
+		await new Promise((r) => setTimeout(r, 50));
+		b.close();
+		assert.match((await first.closed)!.message, /unavailable/);
+		// Past the retry window, a second attempt starts and waits on its own callback.
+		await new Promise((r) => setTimeout(r, 5100));
+		const second = collect(b, "198.18.0.1", 80);
+		await new Promise((r) => setTimeout(r, 50));
+		assert.equal(calls, 2);
+		// The first callback answers only now: it must not disarm the second attempt.
+		answerFirst(["late"]);
+		await new Promise((r) => setTimeout(r, 50));
+		const t0 = Date.now();
+		b.close();
+		assert.match((await second.closed)!.message, /unavailable/);
+		assert.ok(Date.now() - t0 < 2000, "no wait for the handshake timeout");
+		assert.deepEqual(offered, []);
+	} finally {
+		stop();
+	}
+});
