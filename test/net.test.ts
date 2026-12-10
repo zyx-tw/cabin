@@ -7,6 +7,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer, type AddressInfo } from "node:net";
+import { createHash } from "node:crypto";
+import type { Duplex } from "node:stream";
 import { createServer as createHttpServer } from "node:http";
 import dgram from "node:dgram";
 import { NetStack, UDP_IDLE_MS, ip4, ip4str, type NetBackend, type NetConnectionEvents, type NetDatagramEvents } from "../js/core/net.ts";
@@ -474,5 +476,147 @@ test("Wisp subprotocols: none by default, `protocols` offered in order, with or 
 	} finally {
 		srv.closeAllConnections();
 		srv.close();
+	}
+});
+
+// A Wisp server that records the subprotocols of each handshake. With `accept`
+// it completes the handshake (echoing the first subprotocol, as a browser
+// requires) and sends the Wisp CONTINUE on stream 0; without, it hangs up.
+async function protocolServer(accept: boolean) {
+	const offered: Array<string | undefined> = [];
+	const sockets: Duplex[] = [];
+	const srv = createHttpServer();
+	srv.on("upgrade", (req, socket) => {
+		const header = req.headers["sec-websocket-protocol"];
+		offered.push(header);
+		if (!accept) return void socket.destroy();
+		sockets.push(socket);
+		const key = createHash("sha1").update(req.headers["sec-websocket-key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").digest("base64");
+		socket.write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n" +
+			`Sec-WebSocket-Accept: ${key}\r\nSec-WebSocket-Protocol: ${String(header).split(",")[0]!.trim()}\r\n\r\n`);
+		// One unmasked binary frame: CONTINUE, stream 0, buffer 2.
+		socket.write(Buffer.from([0x82, 9, 0x03, 0, 0, 0, 0, 2, 0, 0, 0]));
+	});
+	await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
+	const url = `ws://127.0.0.1:${(srv.address() as AddressInfo).port}/`;
+	const stop = () => { for (const s of sockets) s.destroy(); srv.closeAllConnections(); srv.close(); };
+	return { offered, sockets, url, stop };
+}
+
+test("Wisp subprotocols: a function is called once per connect attempt, so a reconnect offers a fresh value", async () => {
+	const { offered, sockets, url, stop } = await protocolServer(true);
+	try {
+		let n = 0;
+		const b = wispBackend(url, { protocols: () => ["app.v1", `app.token.${++n}`] });
+		collect(b, "198.18.0.1", 80);
+		await until(() => offered.length === 1);
+		// More guest connects share the open WebSocket and do not call it again.
+		const second = collect(b, "198.18.0.2", 80);
+		await new Promise((r) => setTimeout(r, 100));
+		assert.equal(n, 1);
+		// The server drops the connection; the next connect reconnects with a new value.
+		sockets[0]!.destroy();
+		assert.match((await second.closed)!.message, /closed/);
+		collect(b, "198.18.0.3", 80);
+		await until(() => offered.length === 2);
+		assert.equal(n, 2);
+		assert.deepEqual(offered, ["app.v1, app.token.1", "app.v1, app.token.2"]);
+		b.close();
+	} finally {
+		stop();
+	}
+});
+
+test("Wisp subprotocols: an async function is awaited before the WebSocket opens", async () => {
+	const { offered, url, stop } = await protocolServer(true);
+	try {
+		const b = wispBackend(url, {
+			protocols: async () => { await new Promise((r) => setTimeout(r, 50)); return ["app.v1", "app.token.late"]; },
+		});
+		collect(b, "198.18.0.1", 80);
+		await until(() => offered.length === 1);
+		assert.deepEqual(offered, ["app.v1, app.token.late"]);
+		b.close();
+	} finally {
+		stop();
+	}
+});
+
+test("Wisp subprotocols: a function that throws or rejects fails the attempt like a failed open, and the next attempt retries", async () => {
+	const { offered, url, stop } = await protocolServer(true);
+	try {
+		for (const [kind, failWith] of [["throws", () => { throw new Error("no token"); }], ["rejects", () => Promise.reject(new Error("no token"))]] as const) {
+			const logs: string[] = [];
+			let n = 0;
+			const b = wispBackend(url, {
+				log: (m) => logs.push(m),
+				protocols: () => (++n === 1 ? failWith() : ["app.v1", `app.token.${n}`]),
+			});
+			offered.length = 0;
+			assert.match((await collect(b, "198.18.0.1", 80).closed)!.message, /unavailable/, kind);
+			assert.ok(logs.some((m) => m.includes("protocols callback failed: no token")), logs.join("\n"));
+			assert.deepEqual(offered, [], "no WebSocket for a failed callback");
+			// Inside the retry window nothing is attempted, so the callback is not called either.
+			assert.match((await collect(b, "198.18.0.2", 80).closed)!.message, /unavailable/);
+			assert.equal(n, 1);
+			if (kind === "rejects") {
+				// After the window (RETRY_MS) the callback runs again and the connect goes through.
+				await new Promise((r) => setTimeout(r, 5100));
+				collect(b, "198.18.0.3", 80);
+				await until(() => offered.length === 1, 3000);
+				assert.equal(n, 2);
+				assert.deepEqual(offered, ["app.v1, app.token.2"]);
+			}
+			b.close();
+		}
+	} finally {
+		stop();
+	}
+});
+
+test("Wisp subprotocols: close() while the function is pending gives up at once", async () => {
+	const { offered, url, stop } = await protocolServer(true);
+	try {
+		const b = wispBackend(url, { protocols: () => new Promise<string[]>(() => {}) });
+		const c = collect(b, "198.18.0.1", 80);
+		await new Promise((r) => setTimeout(r, 50));
+		const t0 = Date.now();
+		b.close();
+		assert.match((await c.closed)!.message, /unavailable/);
+		assert.ok(Date.now() - t0 < 2000, "no wait for the handshake timeout");
+		assert.deepEqual(offered, []);
+	} finally {
+		stop();
+	}
+});
+
+test("Wisp subprotocols: a late answer from an abandoned attempt leaves close() able to abandon the next one", async () => {
+	const { offered, url, stop } = await protocolServer(true);
+	try {
+		let calls = 0, answerFirst: (list: string[]) => void = () => {};
+		const b = wispBackend(url, {
+			protocols: () => ++calls === 1
+				? new Promise<string[]>((r) => { answerFirst = r; })
+				: new Promise<string[]>(() => {}),
+		});
+		const first = collect(b, "198.18.0.1", 80);
+		await new Promise((r) => setTimeout(r, 50));
+		b.close();
+		assert.match((await first.closed)!.message, /unavailable/);
+		// Past the retry window, a second attempt starts and waits on its own callback.
+		await new Promise((r) => setTimeout(r, 5100));
+		const second = collect(b, "198.18.0.1", 80);
+		await new Promise((r) => setTimeout(r, 50));
+		assert.equal(calls, 2);
+		// The first callback answers only now: it must not disarm the second attempt.
+		answerFirst(["late"]);
+		await new Promise((r) => setTimeout(r, 50));
+		const t0 = Date.now();
+		b.close();
+		assert.match((await second.closed)!.message, /unavailable/);
+		assert.ok(Date.now() - t0 < 2000, "no wait for the handshake timeout");
+		assert.deepEqual(offered, []);
+	} finally {
+		stop();
 	}
 });
