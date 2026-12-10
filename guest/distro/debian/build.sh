@@ -254,6 +254,10 @@ if [ "${KW_DEBIAN_DOCKER:-}" = 1 ]; then
 	image=debian-docker vm_mem=(--mem 2048) user_groups=(docker)
 	docker_rc='update-rc.d docker disable >> /tmp/kw-log 2>&1 || { cat /tmp/kw-log; exit 1; }'
 	DEBIAN_PACKAGES="$DEBIAN_PACKAGES docker.io docker-cli crun"
+	# python3: lessons run short Python scripts and "python3 -m http.server";
+	# the full package (not python3-minimal) carries http and unittest.
+	# About +10 MiB on the erofs.
+	DEBIAN_PACKAGES="$DEBIAN_PACKAGES python3"
 	# Man pages for a learner's first man: the base image leaves out
 	# /usr/share/man (dpkg's path-exclude), so man-db alone finds no page.
 	# The exclusion goes, and the packages whose commands a course uses are
