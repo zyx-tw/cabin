@@ -409,7 +409,11 @@ for (const name of ["alpine", "debian"]) {
 			} else {
 				// A failed install fetches the lists; the update fails too, so no second install.
 				assert.match(r.stderr, /fetching the package lists/);
-				const d = await vm.exec("docker", ["ps"], EXEC);
+				// systemd's tools are never installed: they need systemd as PID 1 (no apt-get run).
+				const s = await vm.exec(cnf, ["systemctl"], EXEC);
+				assert.equal(s.exitCode, 127, s.stderr);
+				assert.match(s.stderr, /systemctl: not found; it needs systemd as PID 1/);
+				const d =await vm.exec("docker", ["ps"], EXEC);
 				assert.equal(d.exitCode, 127, d.stderr);
 				assert.match(d.stderr, /docker: sudo apt-get install docker\.io docker-cli crun/);
 				assert.match(d.stderr, /docker: installing docker\.io, docker-cli and crun failed/);
